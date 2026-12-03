@@ -262,8 +262,53 @@ function setupShotMode() {
     rig.setMode('cover');
     shotReadyAt = 3.5; // pack mid-straight, ~120 km/h
   } else if (SHOT === 'chase') {
+    // Lap 2 on HARBOR LOOP: the player sits mid-pack with a rival tucked
+    // 14 m ahead, so the SLIPSTREAM SURGE gimmick reads in the frame
+    // (tucked behind a rival, boost charging double). Lap times are exact,
+    // so the HUD clock is lap 1 + lap 2 elapsed everywhere it shows.
+    const player = playerDriver();
+    player.lap = 1;
+    player.u = 0.55;
+    player.lateral = -1.0;
+    player.speed = 72;
+    player.passedHalf = true;
+    player.totalProgress = 1.55;
+    player.lapSeen = 1;
+    player.lapStartT = 58.4;
+    player.bestLap = 58.4;
+    player.lapTimes = [58.4];
+    race.playerLapSeen = 1;
+    race.raceTime = 64.4;
+    race.clockOffset = 0;
+    race.lapStart = 58.4;
+    race.lapStartSet = true;
+    race.lapTimes = [58.4];
+    race.bestLap = 58.4;
+    race.lastLap = 58.4;
+    drivers
+      .filter((d) => !d.isPlayer)
+      .forEach((d, i) => {
+        // Azure sits 14 m ahead of the player (the slipstream car); the
+        // other two spread around the pack.
+        const spots = [
+          { u: 0.555, lateral: -1.0, speed: 72, best: 59.1 },
+          { u: 0.53, lateral: 1.8, speed: 71, best: 60.2 },
+          { u: 0.585, lateral: 2.4, speed: 73, best: 61.0 },
+        ];
+        const s = spots[i];
+        d.u = s.u;
+        d.lateral = s.lateral;
+        d.lap = 1;
+        d.speed = s.speed;
+        d.totalProgress = 1 + s.u;
+        d.passedHalf = true;
+        d.lapSeen = 1;
+        d.lapStartT = 58.4;
+        d.bestLap = s.best;
+        d.lapTimes = [s.best];
+      });
     rig.setMode('chase');
-    shotReadyAt = 18; // mid-race, in the corners
+    shotReadyAt = 68.4; // ~4 s into lap 2, boost charged and boosting
   } else if (SHOT === 'cockpit') {
     rig.setMode('cockpit');
     shotReadyAt = 10;

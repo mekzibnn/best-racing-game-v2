@@ -166,15 +166,17 @@ export class Hud {
     this.camEl.textContent = `CAM ${cameraMode.toUpperCase()}`;
     this.lastEl.textContent = `LAST ${formatTime(race.lastLap)}`;
     this.bestEl.textContent = `BEST ${formatTime(race.bestLap)}`;
-    // Live standings: every rival's name, number and gap to the car ahead.
+    // Live standings: every rival's name, number and gap to the leader.
+    // The gap uses the exact same formula as the results table (leader
+    // distance / own speed), so the tower and the table can never disagree
+    // about the same driver in the same frame.
     const order = race.positions();
     const leader = order[0].driver;
-    let rows = '';
+    let rows = '<div class="st-head">GAP TO LEADER</div>';
     for (const { driver: d, pos } of order) {
       let gap = 'LEADER';
       if (d !== leader) {
-        const ahead = order[pos - 2].driver;
-        const dist = (ahead.totalProgress - d.totalProgress) * d.track.length;
+        const dist = (leader.totalProgress - d.totalProgress) * d.track.length;
         gap = `+${(dist / Math.max(d.speed, 5)).toFixed(3)}`;
       }
       const hex = `#${d.def.color.toString(16).padStart(6, '0')}`;
