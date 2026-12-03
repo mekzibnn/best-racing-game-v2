@@ -27,6 +27,19 @@ export class Race {
     this._sectorIdx = 0;
     this._sectorStartT = null;
     this._curSplits = [null, null, null];
+    // Slipstream chain: how many duel engagements this race — every time
+    // the player tucks inside the 15 m duel range behind the car ahead,
+    // the chain grows by one. Counted on the rising edge of the duel flag
+    // (hud.js calls noteDuel every frame), so one long duel counts once
+    // and the number can never disagree with the duel line above it.
+    this.chain = 0;
+    this._prevDuel = false;
+  }
+
+  // Count a duel engagement on the rising edge of the duel flag.
+  noteDuel(duelNow) {
+    if (duelNow && !this._prevDuel) this.chain++;
+    this._prevDuel = duelNow;
   }
 
   // The time the HUD, the banner and the results table all show: the clock
@@ -81,6 +94,8 @@ export class Race {
     this._sectorIdx = 0;
     this._sectorStartT = null;
     this._curSplits = [null, null, null];
+    this.chain = 0;
+    this._prevDuel = false;
   }
 
   positions() {

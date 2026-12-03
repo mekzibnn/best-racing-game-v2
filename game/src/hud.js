@@ -38,6 +38,7 @@ export class Hud {
     this.boostFill = this.el('hud-boost-fill');
     this.boostNum = this.el('hud-boost-num');
     this.boostState = this.el('hud-boost-state');
+    this.chainEl = this.el('hud-boost-chain');
     this.fx = this.el('speedfx');
     this.fxCtx = this.fx ? this.fx.getContext('2d') : null;
     this.resizeFx();
@@ -256,6 +257,8 @@ export class Hud {
         const dist = Math.max(0, (player.totalProgress - behind.totalProgress) * player.track.length);
         this.gapEl.textContent = `BEHIND · ${behind.def.name.toUpperCase()} #${behind.def.number} — ${Math.round(dist)} m`;
       }
+      // Slipstream chain: count this duel engagement on its rising edge.
+      race.noteDuel(player.duel);
     }
     this.timeEl.textContent = formatTime(race.displayTime());
     const kmh = Math.round(Math.abs(player.speed) * 3.6);
@@ -317,6 +320,12 @@ export class Hud {
         : player.boost >= 99
           ? 'READY — HOLD SHIFT'
           : 'CHARGING';
+    // Slipstream chain: how many duel engagements this race — the number
+    // the duel line above it earns. Shown in the boost panel so it reads
+    // in every race shot, even when the player is not in a duel right now.
+    if (this.chainEl) {
+      this.chainEl.textContent = race.chain >= 1 ? `SLIPSTREAM CHAIN ×${race.chain}` : '';
+    }
     if (this.msgTimer > 0) {
       this.msgTimer -= dt;
       if (this.msgTimer <= 0) this.msgEl.style.opacity = '0';

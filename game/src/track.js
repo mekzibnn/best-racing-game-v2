@@ -746,7 +746,9 @@ export class Track {
       uvs[s * 4 + 3] = 1;
       if (s < SEG) {
         const r = s * 2;
-        indices.push(r, r + 1, r + 2, r + 1, r + 3, r + 2);
+        // Winding faces UP: (r, r+2, r+1) has normal (tangent)×(−nor) = +y,
+        // so the asphalt is visible from above instead of backface-culled.
+        indices.push(r, r + 2, r + 1, r + 1, r + 2, r + 3);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -866,7 +868,9 @@ export class Track {
       uvs[s * 4 + 3] = 1;
       if (s < SEG) {
         const r = s * 2;
-        indices.push(r, r + 1, r + 2, r + 1, r + 3, r + 2);
+        // Same up-facing winding as buildRibbon (see there): the pit lane
+        // and apron must be visible from above, not backface-culled.
+        indices.push(r, r + 2, r + 1, r + 1, r + 2, r + 3);
       }
     }
     const geo = new THREE.BufferGeometry();
@@ -892,6 +896,15 @@ export class Track {
     const scene = this.group;
     // Asphalt strip, lateral centre +13.5, 6 m wide, u 0.985 → 0.04.
     this.buildRibbonRange(3.0, 0.01, asphaltTexture(), 24, 0.985, 0.04, 13.5);
+    // Paddock apron behind the pit lane, lateral +16.5–23.5: the cover
+    // camera sits at lateral +26, so the foreground grass in front of it
+    // is this apron instead — the bottom of the frame reads as a pit
+    // area, not empty grass. Flat (y 0.008), so it can never hide
+    // anything; tyre stacks on it are 0.75 m, far below every sight line.
+    // (A near-side crowd was tried first and removed: people standing
+    // 4–7 m from a 48° lens loom as giant pillars and cover the PIT LANE
+    // board — a flat apron is the fix that cannot occlude.)
+    this.buildRibbonRange(3.5, 0.008, asphaltTexture(), 24, 0.985, 0.04, 20.0);
     // Low pit wall between the road and the lane: 0.8 m tall, segmented
     // like the barriers, following the straight.
     const wallGeo = new THREE.BoxGeometry(4.0, 0.8, 0.4);
@@ -924,6 +937,15 @@ export class Track {
       const s = this.samples[Math.floor(tu * this.N) % this.N];
       const tyre = new THREE.Mesh(tyreGeo, tyreMat);
       tyre.position.set(s.pos.x + s.nor.x * 11.2, 0.38, s.pos.z + s.nor.z * 11.2);
+      tyre.castShadow = true;
+      scene.add(tyre);
+    }
+    // Tyre stacks on the apron, alternating the two edges: low pit
+    // equipment that textures the foreground without ever looming.
+    for (const [tu, lat] of [[0.995, 18], [0.01, 21], [0.02, 18], [0.03, 21], [0.037, 18]]) {
+      const s = this.samples[Math.floor(tu * this.N) % this.N];
+      const tyre = new THREE.Mesh(tyreGeo, tyreMat);
+      tyre.position.set(s.pos.x + s.nor.x * lat, 0.38, s.pos.z + s.nor.z * lat);
       tyre.castShadow = true;
       scene.add(tyre);
     }
@@ -1034,8 +1056,11 @@ export class Track {
       placed++;
     }
     // Distant skyline: tall muted slabs far from the circuit so the horizon
-    // is a city, not empty grass. Fog hazes them into the distance.
-    const skyMat = new THREE.MeshStandardMaterial({ color: 0x5a6b7d, roughness: 1 });
+    // is a city, not empty grass. Fog hazes them into the distance. Each
+    // slab wears one of the six building facades (window grids), so no slab
+    // reads as a plain grey board — the texture comes from the facades
+    // built above, so no extra rng is drawn and the seeded stream — and
+    // the harbour layout that follows it — never moves.
     let skyline = 0;
     let skyAttempts = 0;
     while (skyline < 16 && skyAttempts < 200) {
@@ -1059,7 +1084,10 @@ export class Track {
         }
       }
       if (!clear) continue;
-      const b = new THREE.Mesh(geo, skyMat);
+      const tex = facades[skyline % facades.length].clone();
+      tex.repeat.set(Math.max(1, Math.round(w / 18)), Math.max(1, Math.round(h / 36)));
+      tex.needsUpdate = true;
+      const b = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
       b.scale.set(w, h, d);
       b.position.set(cx, h / 2 - 0.05, cz);
       b.rotation.y = rng() * Math.PI;

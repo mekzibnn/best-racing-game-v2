@@ -438,6 +438,14 @@ function setupShotMode() {
     race._sectorIdx = 1;
     race._sectorStartT = 77.6;
     race._curSplits = [19.2, null, null];
+    // Slipstream chain staged at 2: one duel engagement in the staged
+    // lap 1, one in progress now in lap 2 — the chain counts duel
+    // engagements this race, and the staged lap-1 race was fought the
+    // same way (tucked behind a rival, boost charging double). _prevDuel
+    // starts true so the in-progress duel is not counted a second time
+    // on the first frame.
+    race.chain = 2;
+    race._prevDuel = true;
     // Smoke: the player and the slipstream car ahead both leave a visible
     // tyre-smoke trail, without changing their speed.
     player.smokeTrail = true;

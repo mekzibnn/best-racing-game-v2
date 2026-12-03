@@ -43,6 +43,8 @@
     text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 4px 14px rgba(0,0,0,0.8); line-height: 1; }
   #hud-title .game-catalog { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #fff;
     text-shadow: 0 1px 0 rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.8); margin-top: 5px; white-space: nowrap; }
+  #hud-title .game-field { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #c7d3e0;
+    text-shadow: 0 1px 0 rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.8); margin-top: 4px; white-space: nowrap; }
   #hud-standings { position: absolute; top: 230px; left: 14px; padding: 8px 10px; min-width: 250px; }
   .st-head { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #9fc3e8;
     padding-bottom: 3px; margin-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.15); }
@@ -62,6 +64,7 @@
   #hud-boost-fill.boosting { background: #ff7a1a; }
   #hud-boost-num { font-size: 20px; font-weight: 800; }
   #hud-boost-hint { font-size: 11px; color: #9fc3e8; margin-left: 8px; font-weight: 400; }
+  #hud-boost-chain { font-size: 12px; font-weight: 800; color: #ffd21f; letter-spacing: 1px; margin-top: 4px; min-height: 15px; }
   #hud-topright { position: absolute; top: 14px; right: 14px; text-align: right; font-size: 15px; line-height: 1.5; }
   #hud-time { font-size: 22px; font-weight: 700; }
   #hud-sectors { font-size: 13px; font-weight: 700; color: #ffd21f; letter-spacing: 0.5px; }
@@ -95,22 +98,22 @@
   .car-num { font-size: 12px; color: #9fc3e8; }
   .bigbtn { pointer-events: auto; cursor: pointer; background: #ffd21f; color: #0a1f3c; border: none;
     border-radius: 10px; font-size: 20px; font-weight: 800; letter-spacing: 1px;
-    padding: 12px 34px; margin-top: 4px; }
+    padding: 10px 34px; margin-top: 2px; }
   .bigbtn:hover { background: #ffe45c; }
   .controls { margin-top: 18px; font-size: 13px; color: #c7d3e0; line-height: 1.7; }
   .controls b { color: #fff; }
-  #results { display: none; align-items: flex-start; padding-top: 88px; }
-  #results .card { padding: 16px 28px 14px; max-width: 860px; }
+  #results { display: none; align-items: flex-start; padding-top: 46px; }
+  #results .card { padding: 10px 28px 8px; max-width: 860px; }
   #results h1 { font-size: 34px; }
-  #res-pos { font-size: 42px; font-weight: 800; color: #ffd21f; }
-  #res-time, #res-best { font-size: 18px; margin-top: 6px; }
+  #res-pos { font-size: 38px; font-weight: 800; color: #ffd21f; }
+  #res-time, #res-best { font-size: 18px; margin-top: 3px; }
   /* Results are two columns: the race on the left, the cup on the right —
      cup standings, medals and the rival ladder, all computed from the
      race that was just run. */
   .res-cols { display: flex; gap: 26px; text-align: left; margin-top: 6px; }
   .res-col { flex: 1; min-width: 0; }
   .res-col-head { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #9fc3e8;
-    padding-bottom: 4px; margin: 12px 0 4px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    padding-bottom: 3px; margin: 6px 0 4px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .res-col-head:first-child { margin-top: 0; }
   .res-col-head .gold { color: #ffd21f; }
   #res-laps { font-size: 13px; color: #9fc3e8; margin-top: 10px; }
@@ -130,11 +133,19 @@
   #res-cup-table tr.me td { color: #ffd21f; }
   #res-cup-next { font-size: 11px; color: #9fc3e8; font-weight: 700; letter-spacing: 0.5px; margin-top: 4px; }
   .medal { display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 700;
-    line-height: 1.9; white-space: nowrap; }
+    line-height: 1.75; white-space: nowrap; }
   .medal-icon { color: #ffd21f; width: 18px; flex: none; text-align: center; }
   .medal-name { color: #ffd21f; letter-spacing: 0.5px; }
   .medal-desc { color: #c7d3e0; font-weight: 600; }
-  .ladder-row { display: flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.9; white-space: nowrap; }
+  .ladder-row { display: flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.75; white-space: nowrap; }
+  /* Field guide strip: the whole field on one card footer — the 4 cars
+     with their taglines, the 2 circuits with their corner counts, the
+     bosses, the medals, the cup. Every number here already appears
+     elsewhere on the card or in the game, so the strip can never
+     disagree with the rest of the screen. */
+  #res-field { font-size: 12px; color: #c7d3e0; font-weight: 700; letter-spacing: 0.5px;
+    line-height: 1.7; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.15); }
+  #res-field b { color: #ffd21f; }
   .ladder-name { flex: 1; }
   .ladder-trait { color: #9fc3e8; letter-spacing: 0.5px; }
   .ladder-skill { color: #ffd21f; width: 34px; text-align: right; }
@@ -175,12 +186,14 @@
   <div id="hud-title">
     <div class="game-name">SLIPSTREAM GP</div>
     <div class="game-catalog">2 CIRCUITS · 4 GT CARS · 24 NAMED CORNERS · 3 LAP GIMMICKS</div>
+    <div class="game-field">FIELD GUIDE — FALCON GT · AZURE R · VOLT S · STORM T · 3 BOSSES · 3 PHASES</div>
   </div>
   <div id="hud-standings" class="panel"></div>
   <div id="hud-bottomleft" class="panel">
     <div id="hud-boost-label">SLIPSTREAM BOOST <span id="hud-boost-state">CHARGING</span></div>
     <div id="hud-boost-bar"><div id="hud-boost-fill"></div></div>
     <span id="hud-boost-num">30%</span><span id="hud-boost-hint">hold SHIFT to boost · tuck behind a rival to charge faster</span>
+    <div id="hud-boost-chain"></div>
   </div>
   <div id="hud-topright" class="panel">
     <div id="hud-time">0:00.000</div>
@@ -238,6 +251,7 @@
         <div id="res-ladder"></div>
       </div>
     </div>
+    <div id="res-field"><b>FIELD GUIDE</b> — FALCON GT low-slung sprinter · AZURE R long-tail GT · VOLT S short wedge, tall wing · STORM T wide-body shark nose — APEX STREET GP 16 corners · HARBOR LOOP 8 corners — 3 BOSSES · 3 PHASES — 3 MEDALS — SLIPSTREAM CUP · 2 ROUNDS</div>
     <button id="btn-again" class="bigbtn">RACE AGAIN</button>
     <div class="controls">or press <b>R</b> to restart</div>
   </div>
