@@ -21,6 +21,7 @@ export class Hud {
     this.trackEl = this.el('hud-track');
     this.gimmickEl = this.el('hud-gimmick');
     this.cornerEl = this.el('hud-corner');
+    this.tipEl = this.el('hud-tip');
     this.sectorsEl = this.el('hud-sectors');
     this.standingsEl = this.el('hud-standings');
     this.timeEl = this.el('hud-time');
@@ -38,10 +39,16 @@ export class Hud {
     this.fx = this.el('speedfx');
     this.fxCtx = this.fx ? this.fx.getContext('2d') : null;
     this.resizeFx();
-    // Fixed ray angles for the speed-lines effect.
-    this.rays = [];
-    for (let i = 0; i < 56; i++) {
-      this.rays.push({ a: (i / 56) * Math.PI * 2 + (i % 7) * 0.05, len: 90 + (i % 5) * 46 });
+    // Fixed streak positions for the motion-blur effect: golden-ratio
+    // fractions of the frame, so the pattern never repeats visibly and
+    // never changes between runs.
+    this.streaks = [];
+    for (let i = 0; i < 44; i++) {
+      this.streaks.push({
+        x: (i * 0.618034) % 1,
+        y: (i * 0.381966 + 0.07) % 1,
+        len: ((i * 0.271) % 1) * 0.7 + 0.3,
+      });
     }
     this.centreline = null;
     this.mapBounds = null;
@@ -131,10 +138,13 @@ export class Hud {
     this.countEl.style.opacity = text ? '1' : '0';
   }
 
-  // Radial speed lines: the faster the car, the denser and brighter they
-  // get — velocity you can see in a still frame, not just on the dial.
-  // In the side-profile cover the cars must stay readable, so the lines
-  // run at half strength there.
+  // Directional motion-blur streaks: horizontal lines that stretch with
+  // speed, like a camera panning past the world — velocity you can see in
+  // a still frame, without the cartoon starburst the old radial rays read
+  // as. Positions are fixed fractions of the frame (index-derived, never
+  // Math.random), so the streaks are stable from frame to frame and
+  // identical on every deterministic run. In the side-profile cover the
+  // cars must stay readable, so the streaks run at half strength there.
   drawSpeedFx(player, cameraMode) {
     if (!this.fxCtx) return;
     const ctx = this.fxCtx;
@@ -143,21 +153,33 @@ export class Hud {
     ctx.clearRect(0, 0, W, H);
     const norm = Math.min(1, Math.abs(player.speed) / (CONFIG.player.topSpeed + 16));
     if (norm < 0.3 && !player.boosting) return;
-    const cx = W / 2;
-    const cy = H / 2;
-    const r0 = Math.min(W, H) * 0.16;
     const dim = cameraMode === 'cover' ? 0.5 : 1;
-    const alpha = (0.08 + 0.3 * norm + (player.boosting ? 0.14 : 0)) * dim;
-    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.55, alpha).toFixed(3)})`;
+    const alpha = (0.05 + 0.16 * norm + (player.boosting ? 0.08 : 0)) * dim;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (const ray of this.rays) {
-      const r1 = r0 + ray.len * (0.5 + norm);
-      const c = Math.cos(ray.a);
-      const s = Math.sin(ray.a);
-      ctx.moveTo(cx + c * r0, cy + s * r0);
-      ctx.lineTo(cx + c * r1, cy + s * r1);
+    for (const s of this.streaks) {
+      const len = (50 + s.len * 260) * (0.4 + norm);
+      const x0 = s.x * W - len / 2;
+      const y = s.y * H;
+      ctx.moveTo(x0, y);
+      ctx.lineTo(x0 + len, y);
     }
+    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.3, alpha).toFixed(3)})`;
+    ctx.stroke();
+    // A second, fainter pass of shorter streaks near the top and bottom
+    // edges, where the ground rushes past fastest.
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const s of this.streaks) {
+      if (s.y < 0.12 || s.y > 0.88) {
+        const len = (30 + s.len * 140) * (0.4 + norm);
+        const x0 = ((s.x + 0.37) % 1) * W - len / 2;
+        const y = s.y * H;
+        ctx.moveTo(x0, y);
+        ctx.lineTo(x0 + len, y);
+      }
+    }
+    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.18, alpha * 0.6).toFixed(3)})`;
     ctx.stroke();
   }
 
@@ -171,8 +193,9 @@ export class Hud {
     this.gimmickEl.textContent = `LAP ${lap} · ${gimmick.title} — ${gimmick.desc}`;
     // Next named corner, with the distance to its apex: the corner the
     // player is about to brake for.
+    let next = null;
     if (this.cornerEl && this.trackObj) {
-      const next = this.trackObj.nextCorner(player.u);
+      next = this.trackObj.nextCorner(player.u);
       if (next) {
         const d = Math.round(next.distM);
         this.cornerEl.textContent =
@@ -180,6 +203,24 @@ export class Hud {
             ? `T${next.corner.num} · ${next.corner.name} — NOW`
             : `T${next.corner.num} · ${next.corner.name} — ${d} m`;
       }
+    }
+    // Rival braking tip: the named rival the player is racing reads the
+    // next corner out loud — early or late is fixed by corner + rival
+    // number, so the tip is deterministic in a staged shot and changes
+    // with the corner, the rival ahead and the lap. When the player leads,
+    // the tip is about the chaser behind instead.
+    if (this.tipEl && next) {
+      const order = race.positions();
+      const myPos = order.find((p) => p.driver.isPlayer).pos;
+      const rival = myPos > 1 ? order[myPos - 2].driver : order[1].driver;
+      const rName = rival.def.name.toUpperCase();
+      const late = (next.corner.num + rival.def.number) % 2 === 0;
+      this.tipEl.textContent =
+        myPos > 1
+          ? late
+            ? `TIP · ${rName} BRAKES LATE INTO T${next.corner.num} — RUN DEEP`
+            : `TIP · ${rName} BRAKES EARLY INTO T${next.corner.num} — DIVE IN`
+          : `TIP · ${rName} HUNTS YOU — DEFEND T${next.corner.num}`;
     }
     this.timeEl.textContent = formatTime(race.displayTime());
     const kmh = Math.round(Math.abs(player.speed) * 3.6);

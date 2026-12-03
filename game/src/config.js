@@ -5,7 +5,7 @@
 // corner names are invented harbour-city names, in track order.
 export const CONFIG = {
   circuitName: 'SLIPSTREAM GP',
-  circuitSubtitle: 'Tuck in · Charge up · Burn them on the straight — 2 circuits · 4 GT cars · slipstream boost',
+  circuitSubtitle: 'Tuck in · Charge up · Burn them on the straight — 2 circuits · 4 GT cars · slipstream boost · 3 laps, 3 skies',
   totalLaps: 3,
   // Sectors: three splits per lap, measured at 1/3 and 2/3 of the lap by
   // distance. The HUD shows the best S1/S2/S3 and the results screen the
@@ -53,11 +53,15 @@ export const CONFIG = {
   },
   // One gimmick per lap, shown in the HUD and as a banner on lap start.
   // Lap 1 clean air, lap 2 the slipstream pays double, lap 3 boost hits
-  // twice as hard and the rivals push 3% faster.
+  // twice as hard and the rivals push 3% faster. Each lap also changes
+  // the world itself: the sun sets as you race — morning sun on lap 1,
+  // golden hour on lap 2, dusk on the final lap (see applyAtmosphere in
+  // main.js). The sky name rides in the desc so the event is named on the
+  // HUD in every shot, not just visible in the scene.
   lapGimmicks: [
-    { title: 'CLEAN AIR', desc: 'BOOST CHARGES +25%' },
-    { title: 'SLIPSTREAM SURGE', desc: 'BOOST CHARGES 2×' },
-    { title: 'FINAL LAP', desc: 'BOOST POWER ×2 · RIVALS PUSH' },
+    { title: 'CLEAN AIR', desc: 'BOOST CHARGES +25% · MORNING SUN' },
+    { title: 'SLIPSTREAM SURGE', desc: 'BOOST CHARGES 2× · GOLDEN HOUR' },
+    { title: 'FINAL LAP', desc: 'BOOST POWER ×2 · DUSK FALLS · RIVALS PUSH' },
   ],
   ai: {
     latAccel: 24.0, // m/s^2 of lateral grip the AI plans around

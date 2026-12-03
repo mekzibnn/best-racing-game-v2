@@ -54,10 +54,12 @@ export class Race {
   }
 
   start() {
-    // Grid: four cars, two rows, player last so there is a field to fight.
+    // Grid: four cars, staggered like a real grid — each row sits a
+    // car-length behind the one ahead, so no two cars start abreast.
+    // The player is last, so there is a field to fight.
     const slots = [
       { u: 0.9965, lateral: -2.6 },
-      { u: 0.9965, lateral: 2.6 },
+      { u: 0.994, lateral: 2.6 },
       { u: 0.9925, lateral: -2.6 },
       { u: 0.991, lateral: 2.6 }, // player: clearly last on the grid
     ];

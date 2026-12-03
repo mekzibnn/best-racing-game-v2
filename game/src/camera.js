@@ -30,7 +30,7 @@ export class CameraRig {
     return this.mode;
   }
 
-  update(dt, playerCar, playerU = null) {
+  update(dt, playerCar, playerU = null, packU = null) {
     const cam = this.camera;
     const pos = playerCar.group.position;
     const fwd = new THREE.Vector3();
@@ -60,17 +60,20 @@ export class CameraRig {
       );
       look.set(pos.x, 1.0, pos.z);
     } else if (this.mode === 'cover' && this.coverReady && playerU !== null) {
-      // Trackside 3/4 profile: sit beside the road, low enough that the
-      // cars read as silhouettes, far enough that the bunched pack all
-      // fits. The camera looks at the pack itself (not far down the road),
-      // so the four cars sit mid-frame, clear of the minimap and the boost
-      // meter, with the next corner ahead above them.
+      // Pure side profile: sit beside the road at the pack's centre,
+      // level with the cars, looking straight across the road at them —
+      // so the four cars read as a row of side silhouettes, not a 3/4
+      // rear view from above. The camera sits on the + side, opposite
+      // the grandstand that stands at lateral -17 near the start, and
+      // looks at the pack centre (the mean lap position of all four
+      // drivers, passed in as packU), so the spread pack stays centred.
       // Snapped, not smoothed: the pack moves in simulation time, and
       // smoothing would lag a full straight behind.
-      this.track.pointAt(playerU - 0.001, -19, desired);
-      desired.y = 7.5;
-      this.track.pointAt(playerU + 0.002, 0, look);
-      look.y = 1.2;
+      const u = packU !== null ? packU : playerU;
+      this.track.pointAt(u, 26, desired);
+      desired.y = 3.5;
+      this.track.pointAt(u, 0, look);
+      look.y = 1.0;
       this.smoothPos.copy(desired);
       this.smoothLook.copy(look);
       cam.position.copy(this.smoothPos);

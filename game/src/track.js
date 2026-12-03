@@ -440,6 +440,11 @@ export class Track {
     ground.position.y = -0.05;
     ground.receiveShadow = true;
     scene.add(ground);
+    // Large soft patches of darker grass and dry earth, so the infield is
+    // not one flat bright green from the chase camera. A dedicated RNG
+    // stream (seed + 100) so the main stream — and the harbour layout
+    // that follows it — never moves.
+    this.buildGroundPatches(seed);
 
     // Road ribbon + shoulder.
     this.buildRibbon(6.0, 0.02, asphaltTexture(), 421);
@@ -567,7 +572,10 @@ export class Track {
       }
     }
     // Two gantry cranes over the dock: yellow legs, top beam, cable + hook.
-    const craneMat = new THREE.MeshStandardMaterial({ color: 0xd8a020, roughness: 0.6, metalness: 0.3 });
+    // The yellow is bright with a warm emissive lift, so the crane still
+    // reads yellow at dusk (lap 2 runs at golden hour, lap 3 at dusk) and
+    // does not silhouette away against the sunset sky.
+    const craneMat = new THREE.MeshStandardMaterial({ color: 0xf5b81e, roughness: 0.55, metalness: 0.25, emissive: 0x7a4d00, emissiveIntensity: 0.55 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x2c3a4a, roughness: 0.7, metalness: 0.3 });
     for (const cx of [-150, 150]) {
       const crane = new THREE.Group();
@@ -618,20 +626,25 @@ export class Track {
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(1800, 24, 16), skyMat));
     // Sun disc + glow, placed along the same direction as the key light.
     const sunDir = new THREE.Vector3(0.55, 0.75, 0.35).normalize().multiplyScalar(1500);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.32, fog: false });
     const glow = new THREE.Mesh(
       new THREE.CircleGeometry(150, 32),
-      new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.32, fog: false }),
+      glowMat,
     );
     glow.position.copy(sunDir);
     glow.lookAt(0, 0, 0);
     scene.add(glow);
+    const discMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false });
     const disc = new THREE.Mesh(
       new THREE.CircleGeometry(58, 32),
-      new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false }),
+      discMat,
     );
     disc.position.copy(sunDir).multiplyScalar(0.995);
     disc.lookAt(0, 0, 0);
     scene.add(disc);
+    // Kept on the track so the per-lap atmosphere (main.js) can retint
+    // the sky, the sun disc and its glow as the race's light changes.
+    this.sky = { mat: skyMat, glowMat, discMat };
     // Soft clouds: one canvas texture, reused on tilted billboards.
     const cloudTex = canvasTexture(256, 128, (ctx, w, h) => {
       ctx.clearRect(0, 0, w, h);
@@ -657,6 +670,43 @@ export class Track {
       cloud.position.set(Math.cos(a) * r, 210 + rng() * 130, Math.sin(a) * r);
       cloud.lookAt(0, cloud.position.y * 0.6, 0);
       scene.add(cloud);
+    }
+  }
+
+  // Big soft ground patches (darker grass, dry earth) laid over the
+  // infield as decals: transparent, depthWrite off, 3 cm above the ground
+  // plane so they can never z-fight with it, and below the road, water
+  // and apron, which hide any patch that strays underneath them.
+  buildGroundPatches(seed) {
+    const rng = makeRng(seed + 100);
+    const scene = this.group;
+    const patchTex = (inner, mid) =>
+      canvasTexture(256, 256, (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+        g.addColorStop(0, inner);
+        g.addColorStop(0.65, mid);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      });
+    const mats = [
+      new THREE.MeshStandardMaterial({ map: patchTex('rgba(46,96,38,0.6)', 'rgba(46,96,38,0.35)'), transparent: true, roughness: 1, depthWrite: false }),
+      new THREE.MeshStandardMaterial({ map: patchTex('rgba(122,102,62,0.55)', 'rgba(122,102,62,0.3)'), transparent: true, roughness: 1, depthWrite: false }),
+    ];
+    const geo = new THREE.PlaneGeometry(1, 1);
+    for (let k = 0; k < 8; k++) {
+      const i = Math.floor(rng() * this.N);
+      const s = this.samples[i];
+      const side = rng() < 0.5 ? 1 : -1;
+      const off = 26 + rng() * 60;
+      const w = 50 + rng() * 70;
+      const m = new THREE.Mesh(geo, mats[Math.floor(rng() * mats.length)]);
+      m.rotation.x = -Math.PI / 2;
+      m.rotation.z = rng() * Math.PI;
+      m.scale.set(w, w * (0.6 + rng() * 0.5), 1);
+      m.position.set(s.pos.x + s.nor.x * side * off, -0.02, s.pos.z + s.nor.z * side * off);
+      m.receiveShadow = true;
+      scene.add(m);
     }
   }
 
@@ -909,12 +959,22 @@ export class Track {
     const leafGeo = new THREE.IcosahedronGeometry(1.9, 1);
     const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
     const leaves = new THREE.InstancedMesh(leafGeo, leafMat, count * 2);
+    // Pines: a second canopy shape, so the trees do not all read as the
+    // same lollipop. One in ten trees is a pine, one in nine an autumn
+    // orange round tree — the type comes from the placement index, never
+    // from rng(), so the seeded RNG stream (and the harbour layout that
+    // follows it) never moves.
+    const pineGeo = new THREE.ConeGeometry(1.7, 4.4, 8);
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+    const pines = new THREE.InstancedMesh(pineGeo, pineMat, 24);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const pos = new THREE.Vector3();
     const scl = new THREE.Vector3(1, 1, 1);
     const col = new THREE.Color();
     let placed = 0;
+    let leafIdx = 0;
+    let pineIdx = 0;
     let guard = 0;
     while (placed < count && guard < 3000) {
       guard++;
@@ -941,29 +1001,48 @@ export class Track {
       scl.set(sc, sc, sc);
       m.compose(pos, q, scl);
       trunks.setMatrixAt(placed, m);
+      // One rng() call per placed tree, exactly as before, so the stream
+      // is identical whether the tree is round, pine or autumn.
       const green = 0.32 + rng() * 0.2;
-      col.setRGB(green * 0.55, green, green * 0.45);
-      pos.set(x, (2.4 + 1.2) * sc, z);
-      scl.set(sc, sc * 1.15, sc);
-      m.compose(pos, q, scl);
-      leaves.setMatrixAt(placed * 2, m);
-      leaves.setColorAt(placed * 2, col);
-      pos.set(x + 0.9 * sc, (2.4 + 0.4) * sc, z + 0.5 * sc);
-      scl.set(sc * 0.62, sc * 0.62, sc * 0.62);
-      m.compose(pos, q, scl);
-      leaves.setMatrixAt(placed * 2 + 1, m);
-      leaves.setColorAt(placed * 2 + 1, col);
+      if (placed % 10 === 4) {
+        col.setRGB(0.14 + green * 0.1, 0.26 + green * 0.12, 0.16);
+        pos.set(x, (2.4 + 2.0) * sc, z);
+        scl.set(sc, sc, sc);
+        m.compose(pos, q, scl);
+        pines.setMatrixAt(pineIdx, m);
+        pines.setColorAt(pineIdx, col);
+        pineIdx++;
+      } else {
+        if (placed % 9 === 7) col.setRGB(0.72 + green * 0.1, 0.38 + green * 0.08, 0.12);
+        else col.setRGB(green * 0.55, green, green * 0.45);
+        pos.set(x, (2.4 + 1.2) * sc, z);
+        scl.set(sc, sc * 1.15, sc);
+        m.compose(pos, q, scl);
+        leaves.setMatrixAt(leafIdx, m);
+        leaves.setColorAt(leafIdx, col);
+        pos.set(x + 0.9 * sc, (2.4 + 0.4) * sc, z + 0.5 * sc);
+        scl.set(sc * 0.62, sc * 0.62, sc * 0.62);
+        m.compose(pos, q, scl);
+        leaves.setMatrixAt(leafIdx + 1, m);
+        leaves.setColorAt(leafIdx + 1, col);
+        leafIdx += 2;
+      }
       placed++;
     }
     trunks.count = placed;
-    leaves.count = placed * 2;
+    leaves.count = leafIdx;
+    pines.count = pineIdx;
     trunks.instanceMatrix.needsUpdate = true;
     leaves.instanceMatrix.needsUpdate = true;
+    pines.instanceMatrix.needsUpdate = true;
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+    if (pines.instanceColor) pines.instanceColor.needsUpdate = true;
     trunks.castShadow = true;
     leaves.castShadow = true;
+    pines.castShadow = true;
     this.group.add(trunks);
     this.group.add(leaves);
+    this.group.add(pines);
   }
 
   buildGrandstands() {

@@ -27,7 +27,7 @@ const FAST = params.get('fast') === '1';
 const TRACK_DEFS = {
   apex: {
     slug: 'apex', name: 'APEX STREET GP',
-    subtitle: 'Harbour City Street Circuit · 5.891 km · 18 named corners · 3 sectors',
+    subtitle: 'Harbour City Street Circuit · 5.891 km · 16 named corners · 3 sectors',
     points: CENTRELINE, lengthM: TRACK_LENGTH_M,
   },
   harbor: {
@@ -36,6 +36,48 @@ const TRACK_DEFS = {
     points: HARBOR_CENTRELINE, lengthM: HARBOR_LENGTH_M,
   },
 };
+
+// Per-lap atmosphere — "3 laps, 3 skies": the sun sets as the race goes
+// on. Lap 1 morning sun, lap 2 golden hour, lap 3 dusk. The blend is
+// driven by sim time (raceTime since the lap started), never by render
+// frames, so a frozen shot is identical on every run. The sky names ride
+// in the lap-gimmick descs (config.js), so the HUD names the event the
+// scene shows.
+const ATMOS = [
+  { top: 0x2f6fc2, mid: 0x7fb2e5, bot: 0xd8ecf7, fog: 0x9fc3e8, sun: 0xfff2dd, sunI: 2.4, hemi: 0xbfd9ff, hemiI: 0.95, disc: 0xfff8dc, glow: 0.32 },
+  { top: 0x274f8f, mid: 0xe8973f, bot: 0xf7cf8a, fog: 0xe0a878, sun: 0xffb347, sunI: 2.0, hemi: 0xffd9a0, hemiI: 0.8, disc: 0xffd27a, glow: 0.4 },
+  { top: 0x16244f, mid: 0x8a4a7a, bot: 0xf78d4c, fog: 0x7a5a8a, sun: 0xff8c42, sunI: 1.3, hemi: 0x8a7ab8, hemiI: 0.55, disc: 0xff9a4d, glow: 0.5 },
+];
+const _ac1 = new THREE.Color();
+const _ac2 = new THREE.Color();
+function applyAtmosphere() {
+  const player = playerDriver();
+  const lap = player ? Math.min(player.lap, 2) : 0;
+  const prev = Math.max(0, lap - 1);
+  let t = 1;
+  if (race && race.lapStartSet) {
+    t = Math.min(1, Math.max(0, (race.raceTime - race.lapStart) / 4));
+  }
+  const A = ATMOS[prev];
+  const B = ATMOS[lap];
+  const mix = (key, target) => {
+    _ac1.setHex(A[key]);
+    _ac2.setHex(B[key]);
+    target.copy(_ac1).lerp(_ac2, t);
+  };
+  if (track.sky) {
+    mix('top', track.sky.mat.uniforms.top.value);
+    mix('mid', track.sky.mat.uniforms.mid.value);
+    mix('bot', track.sky.mat.uniforms.bot.value);
+    mix('disc', track.sky.discMat.color);
+    track.sky.glowMat.opacity = A.glow + (B.glow - A.glow) * t;
+  }
+  mix('fog', scene.fog.color);
+  mix('sun', sun.color);
+  sun.intensity = A.sunI + (B.sunI - A.sunI) * t;
+  mix('hemi', hemi.color);
+  hemi.intensity = A.hemiI + (B.hemiI - A.hemiI) * t;
+}
 
 const loadingEl = document.getElementById('loading');
 const menuEl = document.getElementById('menu');
@@ -276,8 +318,13 @@ function setupShotMode() {
   startRace();
   race.countdownT = 0.01; // skip the countdown: go straight to green
   if (SHOT === 'cover') {
+    // The cover is the title screen of the entry: the game name rides
+    // over the race, with the content catalogue under it.
+    // ?t=<seconds> overrides the capture moment, for probing which
+    // moment shows the four-car pack as the cleanest side-profile row.
+    document.getElementById('hud-title').style.display = 'block';
     rig.setMode('cover');
-    shotReadyAt = 5.3; // pack spread down the straight, ~150 km/h (frozen)
+    shotReadyAt = params.get('t') ? Number(params.get('t')) : 4.7; // pack as a clean side-profile row, ~154 km/h (frozen)
   } else if (SHOT === 'chase') {
     // Lap 2 on HARBOR LOOP: the player sits mid-pack with a rival tucked
     // 14 m ahead, so the SLIPSTREAM SURGE gimmick reads in the frame
@@ -527,10 +574,18 @@ function animate() {
     for (const d of drivers) {
       d.car.updateVisual(d, simDt, rig.mode);
     }
-    rig.update(simDt, player.car, player.u);
+    // The cover camera looks at the pack centre, not at the player, so
+    // the spread four-car pack stays centred in the side profile.
+    const packU = drivers.length
+      ? drivers.reduce((s, d) => s + d.u, 0) / drivers.length
+      : player.u;
+    rig.update(simDt, player.car, player.u, packU);
     // Speed stretches the field of view: velocity you feel, even in a still.
+    // The cover is a long-lens side profile instead: a narrower field of
+    // view keeps the spread pack in frame and the silhouettes near-parallel.
     const norm = Math.min(1, Math.abs(player.speed) / (CONFIG.player.topSpeed + 16));
-    const targetFov = 62 + norm * 9 + (player.boosting ? 4 : 0);
+    const targetFov = rig.mode === 'cover' ? 48 : 62 + norm * 9 + (player.boosting ? 4 : 0);
+    applyAtmosphere();
     if (Math.abs(camera.fov - targetFov) > 0.05) {
       camera.fov = targetFov;
       camera.updateProjectionMatrix();
