@@ -1,4 +1,4 @@
-// Apex Street GP 2 — the HUD: lap, position, speed, times, messages and a
+// Slipstream GP — the HUD: lap, position, speed, times, messages and a
 // live track map drawn from the active track's centreline. Also the
 // SLIPSTREAM BOOST meter, the live standings with gaps, the per-lap
 // gimmick line, and the speed-lines effect that makes velocity visible.
@@ -20,6 +20,8 @@ export class Hud {
     this.posEl = this.el('hud-pos');
     this.trackEl = this.el('hud-track');
     this.gimmickEl = this.el('hud-gimmick');
+    this.cornerEl = this.el('hud-corner');
+    this.sectorsEl = this.el('hud-sectors');
     this.standingsEl = this.el('hud-standings');
     this.timeEl = this.el('hud-time');
     this.speedEl = this.el('hud-speed');
@@ -55,6 +57,9 @@ export class Hud {
   setTrack(track) {
     this.centreline = track.points;
     this.trackEl.textContent = track.displayName;
+    this.corners = track.corners || [];
+    this.trackLength = track.length;
+    this.trackObj = track;
     const xs = this.centreline.map((p) => p[0]);
     const zs = this.centreline.map((p) => p[1]);
     this.mapBounds = {
@@ -128,7 +133,9 @@ export class Hud {
 
   // Radial speed lines: the faster the car, the denser and brighter they
   // get — velocity you can see in a still frame, not just on the dial.
-  drawSpeedFx(player) {
+  // In the side-profile cover the cars must stay readable, so the lines
+  // run at half strength there.
+  drawSpeedFx(player, cameraMode) {
     if (!this.fxCtx) return;
     const ctx = this.fxCtx;
     const W = this.fx.width;
@@ -139,7 +146,8 @@ export class Hud {
     const cx = W / 2;
     const cy = H / 2;
     const r0 = Math.min(W, H) * 0.16;
-    const alpha = 0.08 + 0.3 * norm + (player.boosting ? 0.14 : 0);
+    const dim = cameraMode === 'cover' ? 0.5 : 1;
+    const alpha = (0.08 + 0.3 * norm + (player.boosting ? 0.14 : 0)) * dim;
     ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.55, alpha).toFixed(3)})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -157,27 +165,60 @@ export class Hud {
     const player = drivers.find((d) => d.isPlayer);
     const lap = Math.min(player.lap + 1, CONFIG.totalLaps);
     const gimmick = CONFIG.lapGimmicks[Math.min(player.lap, CONFIG.totalLaps - 1)];
-    this.lapEl.textContent = `LAP ${lap}/${CONFIG.totalLaps}`;
+    const sector = race.currentSector();
+    this.lapEl.textContent = `LAP ${lap}/${CONFIG.totalLaps} · S${sector}`;
     this.posEl.textContent = POS_WORD[race.playerPosition() - 1] ?? '';
     this.gimmickEl.textContent = `LAP ${lap} · ${gimmick.title} — ${gimmick.desc}`;
+    // Next named corner, with the distance to its apex: the corner the
+    // player is about to brake for.
+    if (this.cornerEl && this.trackObj) {
+      const next = this.trackObj.nextCorner(player.u);
+      if (next) {
+        const d = Math.round(next.distM);
+        this.cornerEl.textContent =
+          d < 25
+            ? `T${next.corner.num} · ${next.corner.name} — NOW`
+            : `T${next.corner.num} · ${next.corner.name} — ${d} m`;
+      }
+    }
     this.timeEl.textContent = formatTime(race.displayTime());
     const kmh = Math.round(Math.abs(player.speed) * 3.6);
     this.speedEl.innerHTML = `${kmh} <small>km/h</small>`;
     this.camEl.textContent = `CAM ${cameraMode.toUpperCase()}`;
     this.lastEl.textContent = `LAST ${formatTime(race.lastLap)}`;
     this.bestEl.textContent = `BEST ${formatTime(race.bestLap)}`;
+    // Sector splits: the best S1/S2/S3 once a lap is banked; before that,
+    // the current lap's splits so far (live sector time, dashes after it).
+    if (this.sectorsEl) {
+      const bs = race.bestSectors;
+      let secText;
+      if (bs && bs[0] !== null) {
+        secText = `S1 ${formatTime(bs[0])} · S2 ${formatTime(bs[1])} · S3 ${formatTime(bs[2])}`;
+      } else {
+        const parts = [1, 2, 3].map((s) => {
+          if (s < sector) return formatTime(race._curSplits[s - 1]);
+          if (s === sector) return formatTime(race.sectorElapsed());
+          return '--:--.---';
+        });
+        secText = `S1 ${parts[0]} · S2 ${parts[1]} · S3 ${parts[2]}`;
+      }
+      this.sectorsEl.textContent = secText;
+    }
     // Live standings: every rival's name, number and gap to the leader.
     // The gap uses the exact same formula as the results table (leader
-    // distance / own speed), so the tower and the table can never disagree
-    // about the same driver in the same frame.
+    // distance / leader speed), so the tower and the table can never
+    // disagree about the same driver in the same frame — and because the
+    // divisor is one shared speed, the gaps are strictly monotonic in
+    // position: P4 can never show a smaller gap than P3.
     const order = race.positions();
     const leader = order[0].driver;
+    const leaderSpeed = Math.max(leader.speed, 5);
     let rows = '<div class="st-head">GAP TO LEADER</div>';
     for (const { driver: d, pos } of order) {
       let gap = 'LEADER';
       if (d !== leader) {
         const dist = (leader.totalProgress - d.totalProgress) * d.track.length;
-        gap = `+${(dist / Math.max(d.speed, 5)).toFixed(3)}`;
+        gap = `+${(dist / leaderSpeed).toFixed(3)}`;
       }
       const hex = `#${d.def.color.toString(16).padStart(6, '0')}`;
       rows +=
@@ -211,6 +252,6 @@ export class Hud {
       this.showMessage('WALL!', 0.2);
     }
     this.drawMap(drivers);
-    this.drawSpeedFx(player);
+    this.drawSpeedFx(player, cameraMode);
   }
 }

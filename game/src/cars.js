@@ -1,4 +1,4 @@
-// Apex Street GP 2 — race cars: loads the Blender GLB models, spins and
+// Slipstream GP — race cars: loads the Blender GLB models, spins and
 // steers the wheels, and carries the cockpit rig (steering wheel + dash)
 // the cockpit camera looks past. The cars face +Z in three.js; heading is
 // rotation.y = atan2(tangent.x, tangent.z).

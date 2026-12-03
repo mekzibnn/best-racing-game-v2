@@ -1,4 +1,4 @@
-// Apex Street GP 2 — keyboard input. Mouse clicks are DOM buttons, handled
+// Slipstream GP — keyboard input. Mouse clicks are DOM buttons, handled
 // by main.js; this class only tracks the driving keys.
 export class Input {
   constructor() {

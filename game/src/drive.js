@@ -1,4 +1,4 @@
-// Apex Street GP 2 — driving: one arcade model for the player and the AI.
+// Slipstream GP — driving: one arcade model for the player and the AI.
 // Cars follow the spline: state is (u along the lap, lateral offset, speed,
 // steering, heading offset from the track tangent). Steering turns the car's
 // heading; the heading offset makes it slide across the track. Off the road
@@ -32,6 +32,9 @@ export class Driver {
     this.boost = 30;
     this.boosting = false;
     this.inSlip = false; // set every step by slipstreamFlags()
+    // Staged smoke: a screenshot car that must leave a visible tyre-smoke
+    // trail whether or not it is boosting (its speed must not change).
+    this.smokeTrail = false;
     // Per-driver lap times, for the results table (best lap each).
     this.bestLap = null;
     this.lapTimes = [];
@@ -56,6 +59,7 @@ export class Driver {
     this.boost = 30;
     this.boosting = false;
     this.inSlip = false;
+    this.smokeTrail = false;
     this.bestLap = null;
     this.lapTimes = [];
     this.lapSeen = 0;

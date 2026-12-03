@@ -1,4 +1,4 @@
-// Apex Street GP 2 — the circuit and the city around it.
+// Slipstream GP — the circuit and the city around it.
 // The track is a closed Catmull-Rom spline through the real 240-point
 // Silverstone centreline (5,891 m). The world is an urban street circuit:
 // concrete barriers with a red line, towers, street lights, trees and
@@ -57,6 +57,19 @@ function grassTexture() {
       ctx.fillRect(x, 0, 32, h);
     }
     speckle(ctx, w, h, 5200, ['#54a047', '#6cba5a', '#4c9440', '#79c468'], 0.55);
+    // worn darker patches and dry dirt blotches, so the grass is not one
+    // flat bright green in a still frame
+    for (let i = 0; i < 26; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const r = 18 + Math.random() * 42;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const dirt = Math.random() < 0.35;
+      g.addColorStop(0, dirt ? 'rgba(122,102,62,0.5)' : 'rgba(58,110,44,0.45)');
+      g.addColorStop(1, 'rgba(58,110,44,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
   }, 30, 22);
 }
 
@@ -85,23 +98,101 @@ function barrierTexture() {
   });
 }
 
-function facadeTexture(base, windowLit) {
+// Three genuinely different facades, so the towers do not read as one
+// window texture repeated: (0) punched window grid, (1) horizontal ribbon
+// windows, (2) vertical slit windows with balcony rails. `rng` is the
+// track's seeded RNG, so the lit-window pattern is deterministic.
+function facadeTexture(base, windowLit, style, rng) {
   return canvasTexture(128, 256, (ctx, w, h) => {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, w, h);
     speckle(ctx, w, h, 900, ['rgba(0,0,0,0.12)', 'rgba(255,255,255,0.08)'], 0.6);
-    // window grid, 6 across, 12 down; some windows lit warm
-    for (let gx = 0; gx < 6; gx++) {
-      for (let gy = 0; gy < 12; gy++) {
-        const lit = Math.random() < 0.28;
-        ctx.fillStyle = lit ? windowLit : '#232d3a';
-        ctx.fillRect(8 + gx * 20, 10 + gy * 20, 13, 14);
-        if (lit) {
-          ctx.fillStyle = 'rgba(255,220,140,0.85)';
+    const lit = () => rng() < 0.28;
+    if (style === 1) {
+      // ribbon windows: 3 long horizontal strips with mullions
+      for (let gy = 0; gy < 3; gy++) {
+        const y = 22 + gy * 78;
+        for (let gx = 0; gx < 8; gx++) {
+          const on = lit();
+          ctx.fillStyle = on ? windowLit : '#232d3a';
+          ctx.fillRect(6 + gx * 15, y, 12, 30);
+          if (on) {
+            ctx.fillStyle = 'rgba(255,220,140,0.85)';
+            ctx.fillRect(6 + gx * 15, y, 12, 30);
+          }
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(0, y + 34, w, 4);
+      }
+    } else if (style === 2) {
+      // vertical slits with a balcony rail every two floors
+      for (let gx = 0; gx < 4; gx++) {
+        for (let gy = 0; gy < 10; gy++) {
+          const on = lit();
+          ctx.fillStyle = on ? windowLit : '#232d3a';
+          ctx.fillRect(12 + gx * 30, 10 + gy * 24, 10, 18);
+          if (on) {
+            ctx.fillStyle = 'rgba(255,220,140,0.85)';
+            ctx.fillRect(12 + gx * 30, 10 + gy * 24, 10, 18);
+          }
+        }
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      for (let gy = 0; gy < 5; gy++) ctx.fillRect(0, 44 + gy * 48, w, 3);
+    } else {
+      // window grid, 6 across, 12 down; some windows lit warm
+      for (let gx = 0; gx < 6; gx++) {
+        for (let gy = 0; gy < 12; gy++) {
+          const on = lit();
+          ctx.fillStyle = on ? windowLit : '#232d3a';
           ctx.fillRect(8 + gx * 20, 10 + gy * 20, 13, 14);
+          if (on) {
+            ctx.fillStyle = 'rgba(255,220,140,0.85)';
+            ctx.fillRect(8 + gx * 20, 10 + gy * 20, 13, 14);
+          }
         }
       }
     }
+  });
+}
+
+function waterTexture() {
+  return canvasTexture(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#14557f';
+    ctx.fillRect(0, 0, w, h);
+    // long wave streaks, lighter and darker, so the water reads as water
+    for (let i = 0; i < 90; i++) {
+      const y = Math.random() * h;
+      const len = 30 + Math.random() * 130;
+      const x = Math.random() * w;
+      ctx.strokeStyle = Math.random() < 0.5 ? 'rgba(120,190,230,0.28)' : 'rgba(8,48,84,0.35)';
+      ctx.lineWidth = 1 + Math.random() * 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + len, y + (Math.random() - 0.5) * 4);
+      ctx.stroke();
+    }
+    speckle(ctx, w, h, 500, ['#7fc4e8', '#0d3f61'], 0.4);
+  }, 4, 2);
+}
+
+function containerTexture(base) {
+  return canvasTexture(128, 64, (ctx, w, h) => {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, w, h);
+    // corrugation: vertical ribs
+    for (let x = 0; x < w; x += 8) {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(x, 0, 3, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(x + 3, 0, 2, h);
+    }
+    // rust streaks + stencil band
+    speckle(ctx, w, h, 260, ['rgba(60,30,10,0.35)', 'rgba(255,255,255,0.08)'], 0.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = 'bold 20px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('◆◆◆', w / 2, h / 2 + 7);
   });
 }
 
@@ -175,6 +266,68 @@ export class Track {
     this.length = length;
     this.scale = def.lengthM / length; // ~1: the spline is already the lap length
     this.buildTargetSpeeds();
+    this.corners = this.detectCorners();
+  }
+
+  // Named corners: local minima of the corner-speed profile are the
+  // apexes. Minima closer than 2% of the lap merge into one corner, and
+  // the wrap-around cluster at the start line merges too. Names come from
+  // CONFIG.corners[slug] in track order; anything past the list is a
+  // numbered bend.
+  detectCorners() {
+    const N = this.N;
+    const speeds = this.targetSpeeds;
+    const top = CONFIG.player.topSpeed;
+    const minima = [];
+    for (let i = 0; i < N; i++) {
+      const prev = speeds[(i - 1 + N) % N];
+      const cur = speeds[i];
+      const next = speeds[(i + 1) % N];
+      if (cur <= prev && cur <= next && cur < top * 0.88) minima.push(i);
+    }
+    const clusters = [];
+    for (const i of minima) {
+      const u = i / N;
+      const last = clusters[clusters.length - 1];
+      if (last && u - last.u < 0.02) {
+        if (speeds[i] < speeds[last.i]) {
+          last.i = i;
+          last.u = u;
+        }
+      } else {
+        clusters.push({ i, u });
+      }
+    }
+    // merge a cluster straddling u = 0 / 1
+    if (clusters.length > 1) {
+      const first = clusters[0];
+      const last = clusters[clusters.length - 1];
+      if (first.u < 0.02 && last.u > 0.98) {
+        if (speeds[first.i] <= speeds[last.i]) clusters.pop();
+        else clusters.shift();
+      }
+    }
+    const names = CONFIG.corners[this.slug] || [];
+    return clusters.map((c, k) => ({
+      u: c.u,
+      num: k + 1,
+      name: names[k] ?? `BEND ${k + 1}`,
+    }));
+  }
+
+  // The next named corner ahead of lap position u, and how far away it is.
+  nextCorner(u) {
+    if (!this.corners || this.corners.length === 0) return null;
+    let best = null;
+    let bestD = Infinity;
+    for (const c of this.corners) {
+      const d = (((c.u - u) % 1) + 1) % 1;
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return { corner: best, distM: bestD * this.length };
   }
 
   buildTargetSpeeds() {
@@ -316,6 +469,131 @@ export class Track {
     this.buildLights();
     this.buildTrees(rng);
     this.buildGrandstands();
+    // Harbor Loop gets its own world: water, docks, containers, cranes and
+    // a cargo ship, so the second circuit reads as a port, not a reskin.
+    if (this.slug === 'harbor') this.buildHarbor(rng);
+    // Debug hook: building footprints, so a probe can tell which tower
+    // occludes a landmark from a given camera.
+    window.__buildings = window.__buildings || {};
+    window.__buildings[this.slug] = (this._buildings || []).map((b) => ({
+      x: b.position.x, z: b.position.z, w: b.scale.x, h: b.scale.y, d: b.scale.z,
+    }));
+  }
+
+  // ------------------------------------------------------- harbor identity
+  buildHarbor(rng) {
+    const scene = this.group;
+    // The basin: a streaky-water plane in the infield, clear of the road on
+    // every side (nearest road ~65 m away).
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(760, 320),
+      new THREE.MeshStandardMaterial({ map: waterTexture(), roughness: 0.18, metalness: 0.25 }),
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(-40, 0.0, 0);
+    water.receiveShadow = true;
+    scene.add(water);
+    // Cargo ship riding in the basin: dark hull, deck containers, bridge.
+    const ship = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x1d2b36, roughness: 0.6, metalness: 0.4 });
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(96, 7, 20), hullMat);
+    hull.position.y = 3.2;
+    hull.castShadow = true;
+    ship.add(hull);
+    const bow = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 7, 4, 1), hullMat);
+    bow.rotation.y = Math.PI / 4;
+    bow.scale.set(1, 1, 2);
+    bow.position.set(52, 3.2, 0);
+    ship.add(bow);
+    const boxCols = [0xb03a2e, 0x2e6db0, 0x3a7d44, 0xd8a020, 0x7a7d80];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 7; c++) {
+        if (rng() < 0.2) continue;
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(10, 2.6, 8),
+          new THREE.MeshStandardMaterial({
+            map: containerTexture(`#${boxCols[Math.floor(rng() * boxCols.length)].toString(16).padStart(6, '0')}`),
+            roughness: 0.85,
+          }),
+        );
+        m.position.set(-38 + c * 12, 8 + r * 2.7, (rng() - 0.5) * 6);
+        m.castShadow = true;
+        ship.add(m);
+      }
+    }
+    const bridge = new THREE.Mesh(
+      new THREE.BoxGeometry(8, 12, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.7 }),
+    );
+    bridge.position.set(-46, 12, 0);
+    bridge.castShadow = true;
+    ship.add(bridge);
+    ship.position.set(-40, 0, 0);
+    ship.rotation.y = 0.06;
+    scene.add(ship);
+    // Dock apron: a concrete strip along the bottom straight, south side,
+    // under the container rows and cranes.
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(820, 34),
+      new THREE.MeshStandardMaterial({ color: 0x8a8d90, roughness: 0.95 }),
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(0, 0.0, -278);
+    apron.receiveShadow = true;
+    scene.add(apron);
+    // Container rows: corrugated boxes in port colours, stacked 1-3 high.
+    const contCols = ['#b03a2e', '#2e6db0', '#3a7d44', '#d8a020', '#7a7d80', '#a03a6e'];
+    const contMats = contCols.map(
+      (c) => new THREE.MeshStandardMaterial({ map: containerTexture(c), roughness: 0.85 }),
+    );
+    const contGeo = new THREE.BoxGeometry(6.1, 2.6, 2.6);
+    const rows = [
+      { z: -272, x0: -360, x1: 360, step: 7.2 },
+      { z: -280, x0: -330, x1: 330, step: 7.2 },
+      { z: -288, x0: -300, x1: 300, step: 7.2 },
+    ];
+    for (const row of rows) {
+      for (let x = row.x0; x <= row.x1; x += row.step) {
+        if (rng() < 0.18) continue; // gaps in the row
+        const stack = 1 + Math.floor(rng() * 3);
+        for (let s = 0; s < stack; s++) {
+          const m = new THREE.Mesh(contGeo, contMats[Math.floor(rng() * contMats.length)]);
+          m.position.set(x + (rng() - 0.5) * 0.8, 1.3 + s * 2.6, row.z + (rng() - 0.5) * 0.8);
+          m.rotation.y = (rng() - 0.5) * 0.06;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          scene.add(m);
+        }
+      }
+    }
+    // Two gantry cranes over the dock: yellow legs, top beam, cable + hook.
+    const craneMat = new THREE.MeshStandardMaterial({ color: 0xd8a020, roughness: 0.6, metalness: 0.3 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x2c3a4a, roughness: 0.7, metalness: 0.3 });
+    for (const cx of [-150, 150]) {
+      const crane = new THREE.Group();
+      for (const [lx, lz] of [[-7, -6], [7, -6], [-7, 6], [7, 6]]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 26, 1.4), craneMat);
+        leg.position.set(lx, 13, lz);
+        leg.castShadow = true;
+        crane.add(leg);
+      }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(46, 2, 2.4), craneMat);
+      beam.position.set(6, 27, 0);
+      beam.castShadow = true;
+      crane.add(beam);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(5, 3.4, 4), darkMat);
+      cab.position.set(0, 24.5, 0);
+      crane.add(cab);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 16, 6), darkMat);
+      cable.position.set(18, 18, 0);
+      crane.add(cable);
+      const hook = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 1.6), darkMat);
+      hook.position.set(18, 9.5, 0);
+      hook.castShadow = true;
+      crane.add(hook);
+      crane.position.set(cx, 0, -272);
+      scene.add(crane);
+    }
   }
 
   buildSky(rng) {
@@ -483,11 +761,15 @@ export class Track {
   }
 
   buildBuildings(rng) {
+    // Six facades: three window styles x warm/cool lit glass, so no two
+    // neighbouring towers read as the same texture.
     const facades = [
-      facadeTexture('#8a7f72', '#ffd98a'),
-      facadeTexture('#5d6b7a', '#ffd98a'),
-      facadeTexture('#7a4a3a', '#ffd98a'),
-      facadeTexture('#4a5a6a', '#ffd98a'),
+      facadeTexture('#8a7f72', '#ffd98a', 0, rng),
+      facadeTexture('#5d6b7a', '#ffd98a', 0, rng),
+      facadeTexture('#7a4a3a', '#cfe4ff', 1, rng),
+      facadeTexture('#4a5a6a', '#ffd98a', 1, rng),
+      facadeTexture('#6a5a72', '#ffb08a', 2, rng),
+      facadeTexture('#3f4a3a', '#cfe4ff', 2, rng),
     ];
     const geo = new THREE.BoxGeometry(1, 1, 1);
     let placed = 0;
@@ -504,6 +786,9 @@ export class Track {
       const h = nearStart && placed % 9 === 0 ? 55 + rng() * 30 : 9 + rng() * 34;
       const cx = s.pos.x + s.nor.x * side * offset;
       const cz = s.pos.z + s.nor.z * side * offset;
+      // On Harbor Loop the dock strip south of the bottom straight belongs
+      // to the containers and cranes, not to towers.
+      if (this.slug === 'harbor' && cz < -255) continue;
       // Keep clear of the road everywhere.
       let clear = true;
       for (let j = 0; j < this.N; j += 4) {
@@ -526,6 +811,7 @@ export class Track {
       b.castShadow = true;
       b.receiveShadow = true;
       this.group.add(b);
+      (this._buildings = this._buildings || []).push(b);
       placed++;
     }
     // Distant skyline: tall muted slabs far from the circuit so the horizon
@@ -638,6 +924,8 @@ export class Track {
       const off = 11 + rng() * 30;
       const x = s.pos.x + s.nor.x * side * off;
       const z = s.pos.z + s.nor.z * side * off;
+      // Harbor dock strip stays clear for containers and cranes.
+      if (this.slug === 'harbor' && z < -255) continue;
       let clear = true;
       for (let j = 0; j < this.N; j += 6) {
         const dx = this.samples[j].pos.x - x;

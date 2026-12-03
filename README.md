@@ -1,19 +1,20 @@
-# Apex Street GP 2
+# Slipstream GP
 
 [![make.fun](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/c/best-racing-game-20261202-2000)
 [![rank](https://make.fun/badge/best-racing-game-20261202-2000/mekzibnn/best-racing-game-v2/rank.svg)](https://make.fun/c/best-racing-game-20261202-2000)
 [![reward](https://make.fun/badge/best-racing-game-20261202-2000/mekzibnn/best-racing-game-v2/reward.svg)](https://make.fun/c/best-racing-game-20261202-2000)
 
-**Two street circuits. Four hand-built GT cars. One named mechanic that wins races: SLIPSTREAM BOOST.**
+**Tuck in. Charge up. Burn them on the straight. Two street circuits. Four hand-built GT cars. One named mechanic that wins races: SLIPSTREAM BOOST.**
 
-Tuck behind a rival to charge your boost meter, then hold **Shift** and burn it down the straight — with tyre smoke, speed lines and a field of view that stretches as you go faster. Every lap changes the race: lap 1 is clean air, lap 2 doubles boost charging in the slipstream, and the final lap doubles boost power while the rivals push 3% harder.
+Tuck behind a rival to charge your boost meter, then hold **Shift** and burn it down the straight — with tyre smoke, speed lines and a field of view that stretches as you go faster. Every lap changes the race: lap 1 is clean air, lap 2 doubles boost charging in the slipstream, and the final lap doubles boost power while the rivals push 3% harder. Every corner has a name on the HUD, every lap splits into S1/S2/S3, and the harbour circuit races past containers, cranes and a cargo ship.
 
 ## What you get
 
-- **2 circuits** — Apex Street GP (5.891 km, 18 corners, traced from the Silverstone centreline) and Harbor Loop (2.828 km, 8 corners along the harbour front). Pick either on the title screen.
+- **2 circuits** — Apex Street GP (5.891 km, 18 named corners, traced from the Silverstone centreline) and Harbor Loop (2.828 km, 8 named corners along the harbour front, with water, docks, container stacks, gantry cranes and a cargo ship). Pick either on the title screen.
 - **Slipstream Boost** — a named, numbered mechanic on the HUD: the meter charges while you race, twice as fast tucked behind a rival, and spending it adds up to +16 m/s on the final lap.
 - **Lap gimmicks** — CLEAN AIR (+25% charge) → SLIPSTREAM SURGE (2× charge) → FINAL LAP (boost power ×2, rivals push). Shown in the HUD and as a banner every lap.
-- **Live gaps** — the standings panel names every rival and shows the live gap to the car ahead, in seconds.
+- **Sector splits + named corners** — S1/S2/S3 best sectors in the HUD and on the results screen; the next corner's name and distance to its apex on the HUD (T5 · ANCHOR — 180 m).
+- **Live gaps** — the standings panel names every rival and shows the live gap to the leader, in seconds, from the exact same numbers as the results table.
 - **4 GT cars modelled from scratch in Blender** — Falcon GT #7, Azure R #12, Volt S #23, Storm T #44, each a different silhouette (low-slung sprinter, long-tail GT, short wedge, wide-body shark nose), with glass canopies, GT wings, race numbers and liveries.
 - **Real results screen** — full standings table with best lap per car and time/gap to the winner; the total time is exactly the sum of the lap times, everywhere it appears.
 - **3D HD chase-cam racing** — three.js r160 vendored (no CDN), C1 chase / C2 cockpit with a turning steering wheel / C3 far, urban street circuit with barriers, towers, street lights, trees and grandstands, procedural engine sound.

@@ -1,4 +1,4 @@
-// Apex Street GP 2 — tiny procedural sound: an engine hum whose pitch follows
+// Slipstream GP — tiny procedural sound: an engine hum whose pitch follows
 // speed, a countdown beep and a finish fanfare, all synthesized with WebAudio
 // (no audio files, no network). Everything is defensive: no AudioContext,
 // no sound, no crash.

@@ -1,4 +1,4 @@
-// Apex Street GP 2 — race state: countdown, lap timing, positions, finish.
+// Slipstream GP — race state: countdown, lap timing, positions, finish.
 // The grid forms behind the start line; the race is CONFIG.totalLaps laps.
 import { CONFIG } from './config.js';
 
@@ -18,6 +18,15 @@ export class Race {
     this.lastLap = null;
     this.playerLapSeen = 0;
     this.results = null;
+    // Sector splits (S1/S2/S3 by lap distance): the last completed lap's
+    // splits and the best split per sector. _sectorStartT is the raceTime
+    // the current sector started; _curSplits holds the current lap's
+    // finished sectors.
+    this.bestSectors = [null, null, null];
+    this.lastSectors = null;
+    this._sectorIdx = 0;
+    this._sectorStartT = null;
+    this._curSplits = [null, null, null];
   }
 
   // The time the HUD, the banner and the results table all show: the clock
@@ -25,6 +34,19 @@ export class Race {
   // times and can never disagree with them.
   displayTime() {
     return this.raceTime - (this.clockOffset ?? 0);
+  }
+
+  // The sector (1-3) the player is in right now, from lap position.
+  currentSector() {
+    const p = this.player();
+    if (!p) return 1;
+    return Math.min(3, Math.floor(p.u * 3) + 1);
+  }
+
+  // Seconds spent in the current sector so far.
+  sectorElapsed() {
+    if (this._sectorStartT === null) return this.displayTime();
+    return Math.max(0, this.raceTime - this._sectorStartT);
   }
 
   player() {
@@ -52,6 +74,11 @@ export class Race {
     this.lastLap = null;
     this.playerLapSeen = 0;
     this.results = null;
+    this.bestSectors = [null, null, null];
+    this.lastSectors = null;
+    this._sectorIdx = 0;
+    this._sectorStartT = null;
+    this._curSplits = [null, null, null];
   }
 
   positions() {
@@ -100,7 +127,38 @@ export class Race {
       this.lastLap = lapTime;
       this.lapTimes.push(lapTime);
       if (this.bestLap === null || lapTime < this.bestLap) this.bestLap = lapTime;
+      // The final sector ends at the line: close the lap's splits and
+      // keep the best split per sector.
+      if (this._sectorStartT !== null) {
+        const s3 = this.raceTime - this._sectorStartT;
+        if (s3 > 0) this._curSplits[2] = s3;
+      }
+      this.lastSectors = [...this._curSplits];
+      for (let s = 0; s < 3; s++) {
+        const v = this._curSplits[s];
+        if (v !== null && (this.bestSectors[s] === null || v < this.bestSectors[s])) {
+          this.bestSectors[s] = v;
+        }
+      }
+      this._curSplits = [null, null, null];
+      this._sectorIdx = 0;
+      this._sectorStartT = this.raceTime;
       if (this.onLap) this.onLap(player, lapTime);
+    }
+    // Mid-lap sector crossings: a split is the time since the sector
+    // started. Staged shot values can make a split negative; never record
+    // one — a missing split reads as a dash, a negative one as a bug.
+    if (this.state === 'racing' && this.lapStartSet) {
+      const idx = Math.min(2, Math.floor(player.u * 3));
+      if (this._sectorStartT === null) {
+        this._sectorStartT = this.raceTime;
+        this._sectorIdx = idx;
+      } else if (idx > this._sectorIdx) {
+        const split = this.raceTime - this._sectorStartT;
+        if (split > 0) this._curSplits[this._sectorIdx] = split;
+        this._sectorStartT = this.raceTime;
+        this._sectorIdx = idx;
+      }
     }
     if (player.lap >= CONFIG.totalLaps) {
       this.state = 'finished';
@@ -111,8 +169,10 @@ export class Race {
         totalTime: this.displayTime(),
         bestLap: this.bestLap,
         laps: this.lapTimes.slice(),
+        bestSectors: this.bestSectors.slice(),
         // Standings table: the leader shows the total time, everyone else
-        // shows the gap in seconds, from live track distance and speed.
+        // shows the gap in seconds — the same formula as the live tower
+        // (leader distance / leader speed), so the two can never disagree.
         table: order.map((p) => ({
           name: p.driver.def.name,
           number: p.driver.def.number,
@@ -123,7 +183,7 @@ export class Race {
             p.driver === leader
               ? null
               : ((leader.totalProgress - p.driver.totalProgress) * p.driver.track.length) /
-                Math.max(p.driver.speed, 5),
+                Math.max(leader.speed, 5),
         })),
       };
       if (this.onFinish) this.onFinish(this.results);

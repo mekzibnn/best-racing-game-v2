@@ -1,4 +1,4 @@
-// Apex Street GP 2 — cameras: C1 rear chase, C2 cockpit POV, C3 far, plus a
+// Slipstream GP — cameras: C1 rear chase, C2 cockpit POV, C3 far, plus a
 // slow menu orbit and a fixed high overview used for the cover screenshot.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -60,14 +60,17 @@ export class CameraRig {
       );
       look.set(pos.x, 1.0, pos.z);
     } else if (this.mode === 'cover' && this.coverReady && playerU !== null) {
-      // Track the pack: sit just behind and to the side of the player, high
-      // enough to read the straight and the first corner ahead, close enough
-      // that the cars fill the frame. Snapped, not smoothed: the pack moves
-      // in simulation time, and smoothing would lag a full straight behind.
-      this.track.pointAt(playerU - 0.004, -10, desired);
-      desired.y = 11;
-      this.track.pointAt(playerU + 0.02, 0, look);
-      look.y = 1;
+      // Trackside 3/4 profile: sit beside the road, low enough that the
+      // cars read as silhouettes, far enough that the bunched pack all
+      // fits. The camera looks at the pack itself (not far down the road),
+      // so the four cars sit mid-frame, clear of the minimap and the boost
+      // meter, with the next corner ahead above them.
+      // Snapped, not smoothed: the pack moves in simulation time, and
+      // smoothing would lag a full straight behind.
+      this.track.pointAt(playerU - 0.001, -19, desired);
+      desired.y = 7.5;
+      this.track.pointAt(playerU + 0.002, 0, look);
+      look.y = 1.2;
       this.smoothPos.copy(desired);
       this.smoothLook.copy(look);
       cam.position.copy(this.smoothPos);

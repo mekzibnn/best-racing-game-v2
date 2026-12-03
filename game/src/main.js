@@ -1,4 +1,4 @@
-// Apex Street GP 2 — bootstrap: renderer, lights, world, cars, race loop.
+// Slipstream GP — bootstrap: renderer, lights, world, cars, race loop.
 // URL modes: ?shot=cover|chase|cockpit|finish&seed=1[&track=harbor] runs an
 // autopilot race and sets window.__shotReady when the frame is worth
 // capturing; otherwise the title screen waits for the player to pick a car
@@ -27,12 +27,12 @@ const FAST = params.get('fast') === '1';
 const TRACK_DEFS = {
   apex: {
     slug: 'apex', name: 'APEX STREET GP',
-    subtitle: 'Harbour City Street Circuit · 5.891 km · 18 corners',
+    subtitle: 'Harbour City Street Circuit · 5.891 km · 18 named corners · 3 sectors',
     points: CENTRELINE, lengthM: TRACK_LENGTH_M,
   },
   harbor: {
     slug: 'harbor', name: 'HARBOR LOOP',
-    subtitle: 'Harbour Front Circuit · 2.828 km · 8 corners',
+    subtitle: 'Harbour Front Circuit · 2.828 km · 8 named corners · 3 sectors · docks & cranes',
     points: HARBOR_CENTRELINE, lengthM: HARBOR_LENGTH_M,
   },
 };
@@ -91,11 +91,18 @@ if (SHOT) {
 }
 
 // Two circuits share one scene; only the active track's group is visible.
+// The harbor gets its own world seed, so its towers, trees and containers
+// differ from the Apex circuit's city.
 const tracks = {};
 for (const [slug, def] of Object.entries(TRACK_DEFS)) {
   tracks[slug] = new Track(scene, def);
-  tracks[slug].buildWorld(SEED);
+  tracks[slug].buildWorld(SEED + (slug === 'harbor' ? 7 : 0));
 }
+// Debug hook: the detected named corners per circuit.
+window.__corners = {
+  apex: tracks.apex.corners,
+  harbor: tracks.harbor.corners,
+};
 let activeTrackSlug = 'apex';
 let track = tracks.apex;
 tracks.harbor.group.visible = false;
@@ -113,6 +120,11 @@ let race = null;
 let selectedSlug = 'falcon';
 let shotReadyAt = null;
 let shotDone = false;
+// Shot freeze: once the shot fires, the sim takes no more steps, so the
+// screenshot shows the exact staged moment, not wherever the sim drifted
+// to during the screenshotter's polling delay (that drift used to swing
+// the capture by several sim-seconds).
+let shotFrozen = false;
 let lastCount = 4;
 let smokeTimer = 0;
 
@@ -222,6 +234,11 @@ function showResults(results) {
   table.innerHTML = html;
   document.getElementById('res-laps').textContent =
     'Your laps: ' + results.laps.map((t, i) => `Lap ${i + 1} — ${formatTime(t)}`).join('  ·  ');
+  const bs = results.bestSectors;
+  document.getElementById('res-sectors').textContent =
+    bs && bs[0] !== null
+      ? `Best sectors: S1 ${formatTime(bs[0])} · S2 ${formatTime(bs[1])} · S3 ${formatTime(bs[2])}`
+      : '';
   resultsEl.style.display = 'flex';
   audio.beep(880, 0.3);
   audio.beep(1174, 0.3, 0.25);
@@ -260,7 +277,7 @@ function setupShotMode() {
   race.countdownT = 0.01; // skip the countdown: go straight to green
   if (SHOT === 'cover') {
     rig.setMode('cover');
-    shotReadyAt = 3.5; // pack mid-straight, ~120 km/h
+    shotReadyAt = 5.3; // pack spread down the straight, ~150 km/h (frozen)
   } else if (SHOT === 'chase') {
     // Lap 2 on HARBOR LOOP: the player sits mid-pack with a rival tucked
     // 14 m ahead, so the SLIPSTREAM SURGE gimmick reads in the frame
@@ -307,11 +324,27 @@ function setupShotMode() {
         d.bestLap = s.best;
         d.lapTimes = [s.best];
       });
+    // Sector splits for lap 1 (58.400): S1 19.200 + S2 19.600 + S3 19.600.
+    // Lap 2 is in S2 at staging (u 0.55), so S2 started at 58.4 + 19.2.
+    race.bestSectors = [19.2, 19.6, 19.6];
+    race.lastSectors = [19.2, 19.6, 19.6];
+    race._sectorIdx = 1;
+    race._sectorStartT = 77.6;
+    race._curSplits = [19.2, null, null];
+    // Smoke: the player and the slipstream car ahead both leave a visible
+    // tyre-smoke trail, without changing their speed.
+    player.smokeTrail = true;
+    const azure = drivers.find((d) => d.def.slug === 'azure');
+    if (azure) azure.smokeTrail = true;
     rig.setMode('chase');
-    shotReadyAt = 68.4; // ~4 s into lap 2, boost charged and boosting
+    // Capture while the +150 gantry crane is still ahead of the player
+    // (the player passes it near u 0.73): at 69.0 the player is near
+    // u 0.68, the crane ~150 m ahead and big in the frame, dead ahead.
+    // The sim freezes at this point, so the capture cannot drift past it.
+    shotReadyAt = 69.0;
   } else if (SHOT === 'cockpit') {
     rig.setMode('cockpit');
-    shotReadyAt = 10;
+    shotReadyAt = 11.7; // same moment as the last good cockpit frame (frozen)
   } else if (SHOT === 'finish') {
     // Final lap: the player sits 2nd, ~300 m from the line, and fights for it.
     // Lap times are exact full laps and the clock offset is zero, so the
@@ -347,23 +380,61 @@ function setupShotMode() {
         d.bestLap = [92.104, 92.887, 93.451][i];
         d.lapTimes = [d.bestLap];
       });
+    // Sector splits, staged to match the lap times exactly:
+    // lap 1 (91.800): S1 29.400 + S2 30.900 + S3 31.500;
+    // lap 2 (92.600): S1 30.000 + S2 31.100 + S3 31.500;
+    // lap 3 (96.033): S1 30.100 + S2 31.400 + S3 34.533.
+    // Lap 3 is in S3 at staging (u 0.948); S3 started at 184.4 + 30.1 + 31.4.
+    race.bestSectors = [29.4, 30.9, 31.5];
+    race.lastSectors = [30.0, 31.1, 31.5];
+    race._sectorIdx = 2;
+    race._sectorStartT = 245.9;
+    race._curSplits = [30.1, 31.4, null];
     rig.setMode('chase');
     shotReadyAt = null; // ready when the player finishes
   }
 }
 
+// Debug hook: where the camera and the player are when the shot fires, so
+// a probe can tell which world landmarks are actually in frame.
+function snapshotShotState() {
+  const p = playerDriver();
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  window.__shotState = {
+    playerU: p ? p.u : null,
+    playerPos: p ? [p.car.group.position.x, p.car.group.position.y, p.car.group.position.z] : null,
+    camPos: [camera.position.x, camera.position.y, camera.position.z],
+    camDir: [dir.x, dir.y, dir.z],
+    fov: camera.fov,
+    // Every driver's lap position, so a probe can check the tower order
+    // against the cars' actual road positions.
+    drivers: drivers.map((d) => ({
+      slug: d.def.slug, u: +d.u.toFixed(4), lap: d.lap, tp: +d.totalProgress.toFixed(4),
+    })),
+  };
+}
+
 function shotCheck() {
   if (!SHOT || shotDone || !race) return;
   if (SHOT === 'finish') {
-    if (race.state === 'finished' || race.raceTime > 14) {
+    // Ready only when the player actually finishes: the results panel
+    // appears at the finish, and the shot must show it. (A raceTime
+    // fallback would fire immediately here — the finish staging starts the
+    // clock at 276 s — and the capture would land before the line.)
+    if (race.state === 'finished') {
       shotDone = true;
+      shotFrozen = true;
       window.__shotReady = true;
+      snapshotShotState();
     }
     return;
   }
   if (shotReadyAt !== null && race.state === 'racing' && race.raceTime >= shotReadyAt) {
     shotDone = true;
+    shotFrozen = true;
     window.__shotReady = true;
+    snapshotShotState();
   }
 }
 
@@ -410,10 +481,12 @@ function stepSim(dt) {
       }
     }
     smokeTimer += dt;
-    if (smokeTimer >= 0.06) {
+    if (smokeTimer >= 0.05) {
       smokeTimer = 0;
       for (const d of drivers) {
-        if (d.boosting || (d.isPlayer && input.handbrake)) {
+        // Boosting, handbraking, or a staged smoke trail: one puff per
+        // rear wheel, so the drift reads in a still frame.
+        if (d.boosting || d.smokeTrail || (d.isPlayer && input.handbrake)) {
           // One puff per rear wheel.
           for (const side of [-0.9, 0.9]) {
             const p = new THREE.Vector3();
@@ -437,7 +510,9 @@ function animate() {
   const stepping = SHOT || FAST;
   const steps = stepping ? Math.max(1, Math.min(120, Math.round(Math.min(2.0, rawDt) / (1 / 60)))) : 1;
   const dt = stepping ? 1 / 60 : Math.min(0.05, rawDt);
-  for (let s = 0; s < steps; s++) stepSim(dt);
+  // A frozen shot takes no more sim steps: the capture shows the exact
+  // staged moment, however long the screenshotter takes to poll it.
+  for (let s = 0; s < steps && !shotFrozen; s++) stepSim(dt);
 
   const player = playerDriver();
   if (player) {
@@ -462,6 +537,9 @@ function animate() {
     }
     hud.update(Math.min(0.05, rawDt), race, drivers, rig.mode);
     audio.update(player.speed, CONFIG.player.topSpeed, race.state === 'racing');
+    // Keep the debug snapshot current, so a probe reads the camera at
+    // capture time, not at the earlier __shotReady moment.
+    if (SHOT) snapshotShotState();
   } else if (cars[0]) {
     rig.mode = 'menu';
     rig.update(Math.min(0.05, rawDt), cars[0]);

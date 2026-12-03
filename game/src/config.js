@@ -1,11 +1,32 @@
-// Apex Street GP 2 — shared tuning and content constants.
+// Slipstream GP — shared tuning and content constants.
 // The circuit is an original street circuit, "Apex Street GP", traced from
 // the real Silverstone centreline (5,891 m, 18 corners, clockwise, start on
-// the Hamilton Straight). No real F1 names are used anywhere in the game.
+// the Hamilton Straight). No real F1 names are used anywhere in the game:
+// corner names are invented harbour-city names, in track order.
 export const CONFIG = {
-  circuitName: 'APEX STREET GP',
-  circuitSubtitle: 'Harbour City Street Circuit  ·  5.891 km  ·  18 corners',
+  circuitName: 'SLIPSTREAM GP',
+  circuitSubtitle: 'Tuck in · Charge up · Burn them on the straight — 2 circuits · 4 GT cars · slipstream boost',
   totalLaps: 3,
+  // Sectors: three splits per lap, measured at 1/3 and 2/3 of the lap by
+  // distance. The HUD shows the best S1/S2/S3 and the results screen the
+  // best sectors of the race.
+  sectors: { bounds: [1 / 3, 2 / 3] },
+  // Named corners, in track order (u increasing from the start line).
+  // Detection picks them up from the corner-speed minima, so the list is
+  // longer than the detected count on purpose; extras are never used.
+  corners: {
+    apex: [
+      'PIER GATE', 'FOUNDRY', 'CANNERY ROW', 'THE LOOP', 'ANCHOR',
+      'MERMAID', 'COPPER ROW', 'LANTERN', 'MAGPIE', 'CHAPEL ROW',
+      'MERIDIAN', 'STOWAWAY', 'TIDEPOOL', 'REGATTA', 'CUSTOMS',
+      'LIGHTHOUSE', 'FERRY STEPS', 'GRANDSTAND', 'DOCK END', 'SLIPWAY',
+    ],
+    harbor: [
+      'CONTAINER ROW', 'CRANE YARD', 'DRY DOCK', 'LIGHTHOUSE',
+      'FISH MARKET', 'FERRY PIER', 'WAREHOUSE', 'CUSTOMS GATE',
+      'ANCHOR BEND', 'SLIPWAY',
+    ],
+  },
   track: {
     halfWidth: 6.0, // road half width in metres
     barrierOffset: 7.7, // concrete barriers sit this far from the centreline
