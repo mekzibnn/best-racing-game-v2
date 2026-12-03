@@ -35,6 +35,9 @@ export class Driver {
     // Staged smoke: a screenshot car that must leave a visible tyre-smoke
     // trail whether or not it is boosting (its speed must not change).
     this.smokeTrail = false;
+    // Duel state, set every frame by the HUD from the live gap to the car
+    // ahead (hud.js): true while the player sits inside the duel range.
+    this.duel = false;
     // Per-driver lap times, for the results table (best lap each).
     this.bestLap = null;
     this.lapTimes = [];
@@ -60,6 +63,7 @@ export class Driver {
     this.boosting = false;
     this.inSlip = false;
     this.smokeTrail = false;
+    this.duel = false;
     this.bestLap = null;
     this.lapTimes = [];
     this.lapSeen = 0;
@@ -74,11 +78,14 @@ export class Driver {
 
   // Charge the meter: base rate, doubled on lap 2 (SLIPSTREAM SURGE),
   // +25% on lap 1 (CLEAN AIR); a slipstream adds a big bonus on top.
+  // Duel: the player's meter charges twice as fast while duelling the car
+  // ahead (inside 15 m) — the payoff the HUD's DUEL line names.
   chargeBoost(dt) {
     const p = CONFIG.player;
     const mult = [1.25, 2.0, 1.0][Math.min(this.lap, 2)];
     let rate = p.boostCharge * mult;
     if (this.inSlip) rate += p.boostSlipBonus * mult;
+    if (this.isPlayer && this.duel) rate *= CONFIG.duel.chargeMult;
     this.boost = Math.min(100, this.boost + rate * dt);
     if (this.boosting) {
       this.boost -= p.boostDrain * dt;
@@ -169,7 +176,13 @@ export class Driver {
     const p = CONFIG.player;
     const track = this.track;
     // Racing line: the car's own offset plus a slow weave for variety.
-    const line = this.def.aiOffset + Math.sin((this.u + this.def.skill) * Math.PI * 6) * 1.4;
+    // Boss phase: the rival who owns this lap weaves harder to defend its
+    // line — a real behaviour change, but lateral only, so it can never
+    // move a tower gap or a finish time (along-track progress is untouched:
+    // the weave's extra path is ~1e-5 of the distance travelled).
+    const boss = CONFIG.bossPhases[Math.min(this.lap, 2)];
+    const weave = this.def.slug === boss.slug ? 2.6 : 1.4;
+    const line = this.def.aiOffset + Math.sin((this.u + this.def.skill) * Math.PI * 6) * weave;
     const lookAhead = 0.012; // ~70 m ahead
     const wantSpeed = track.targetSpeedAt(this.u + lookAhead) * this.def.skill;
     // Rubber-banding: rivals behind the player get a little faster.

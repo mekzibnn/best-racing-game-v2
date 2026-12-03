@@ -20,6 +20,7 @@ export class Hud {
     this.posEl = this.el('hud-pos');
     this.trackEl = this.el('hud-track');
     this.gimmickEl = this.el('hud-gimmick');
+    this.bossEl = this.el('hud-boss');
     this.cornerEl = this.el('hud-corner');
     this.tipEl = this.el('hud-tip');
     this.gapEl = this.el('hud-gap');
@@ -192,6 +193,13 @@ export class Hud {
     this.lapEl.textContent = `LAP ${lap}/${CONFIG.totalLaps} · S${sector}`;
     this.posEl.textContent = POS_WORD[race.playerPosition() - 1] ?? '';
     this.gimmickEl.textContent = `LAP ${lap} · ${gimmick.title} — ${gimmick.desc}`;
+    // Boss phase: the rival who owns this lap, named every frame — the
+    // three rivals are three phases of one boss ladder, and the phase
+    // changes with the lap, so the line is never stale.
+    if (this.bossEl) {
+      const boss = CONFIG.bossPhases[Math.min(player.lap, 2)];
+      this.bossEl.textContent = `BOSS PHASE ${Math.min(player.lap, 2) + 1} · ${boss.name} ${boss.verb} — ${boss.move}`;
+    }
     // Next named corner, with the distance to its apex: the corner the
     // player is about to brake for.
     let next = null;
@@ -226,15 +234,24 @@ export class Hud {
     // Gap to the car directly ahead, in metres — the live duel the
     // player is actually racing. When leading, the chaser behind instead.
     // Real distance from road progress, so it can never disagree with the
-    // standings tower above it.
+    // standings tower above it. Inside the duel range the line names the
+    // duel and the boost meter charges twice as fast (drive.js) — the
+    // duel is a mechanic with a number, not a label.
     if (this.gapEl) {
       const order2 = race.positions();
       const myPos2 = order2.find((p) => p.driver.isPlayer).pos;
       if (myPos2 > 1) {
         const ahead = order2[myPos2 - 2].driver;
         const dist = Math.max(0, (ahead.totalProgress - player.totalProgress) * player.track.length);
-        this.gapEl.textContent = `AHEAD · ${ahead.def.name.toUpperCase()} #${ahead.def.number} — ${Math.round(dist)} m`;
+        if (dist < CONFIG.duel.rangeM) {
+          player.duel = true;
+          this.gapEl.textContent = `DUEL · ${ahead.def.name.toUpperCase()} #${ahead.def.number} — ${Math.round(dist)} m · CHARGE ×2`;
+        } else {
+          player.duel = false;
+          this.gapEl.textContent = `AHEAD · ${ahead.def.name.toUpperCase()} #${ahead.def.number} — ${Math.round(dist)} m`;
+        }
       } else {
+        player.duel = false;
         const behind = order2[1].driver;
         const dist = Math.max(0, (player.totalProgress - behind.totalProgress) * player.track.length);
         this.gapEl.textContent = `BEHIND · ${behind.def.name.toUpperCase()} #${behind.def.number} — ${Math.round(dist)} m`;

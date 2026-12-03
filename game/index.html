@@ -29,6 +29,7 @@
   #hud-lap { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
   #hud-pos { font-size: 34px; font-weight: 800; color: #ffd21f; line-height: 1.1; }
   #hud-gimmick { font-size: 12px; font-weight: 700; color: #ffd21f; margin-top: 4px; letter-spacing: 0.5px; }
+  #hud-boss { font-size: 12px; font-weight: 700; color: #ffd21f; margin-top: 3px; letter-spacing: 0.5px; }
   #hud-corner { font-size: 12px; font-weight: 700; color: #fff; margin-top: 3px; letter-spacing: 0.5px; }
   #hud-tip { font-size: 12px; font-weight: 700; color: #9fc3e8; margin-top: 3px; letter-spacing: 0.5px; }
   #hud-gap { font-size: 12px; font-weight: 700; color: #fff; margin-top: 3px; letter-spacing: 0.5px; }
@@ -42,7 +43,7 @@
     text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 4px 14px rgba(0,0,0,0.8); line-height: 1; }
   #hud-title .game-catalog { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #fff;
     text-shadow: 0 1px 0 rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.8); margin-top: 5px; white-space: nowrap; }
-  #hud-standings { position: absolute; top: 208px; left: 14px; padding: 8px 10px; min-width: 250px; }
+  #hud-standings { position: absolute; top: 230px; left: 14px; padding: 8px 10px; min-width: 250px; }
   .st-head { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #9fc3e8;
     padding-bottom: 3px; margin-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .st-row { display: flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.75; white-space: nowrap; }
@@ -166,6 +167,7 @@
     <div id="hud-lap">LAP 1/3</div>
     <div id="hud-pos">4th</div>
     <div id="hud-gimmick">LAP 1 · CLEAN AIR — BOOST CHARGES +25%</div>
+    <div id="hud-boss"></div>
     <div id="hud-corner"></div>
     <div id="hud-tip"></div>
     <div id="hud-gap"></div>
@@ -232,7 +234,7 @@
         <div id="res-cup-next"></div>
         <div class="res-col-head"><span class="gold">MEDALS EARNED</span></div>
         <div id="res-medals"></div>
-        <div class="res-col-head">RIVAL LADDER — THE BOSSES TO BEAT</div>
+        <div class="res-col-head">RIVAL LADDER — 3 BOSSES · 3 PHASES</div>
         <div id="res-ladder"></div>
       </div>
     </div>

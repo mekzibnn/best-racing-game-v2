@@ -63,6 +63,22 @@ export const CONFIG = {
     { title: 'SLIPSTREAM SURGE', desc: 'BOOST CHARGES 2× · GOLDEN HOUR' },
     { title: 'FINAL LAP', desc: 'BOOST POWER ×2 · DUSK FALLS · RIVALS PUSH' },
   ],
+  // Boss phases: one named rival owns each lap — the "baron" of that lap.
+  // The boss weaves harder to defend its line (drive.js) and is named in
+  // the HUD boss line and tagged on the results-screen rival ladder, so
+  // the three rivals read as three phases of one boss ladder, not three
+  // loose names. The phase is fixed per lap, so it is deterministic in a
+  // staged shot.
+  bossPhases: [
+    { slug: 'storm', name: 'STORM T', verb: 'HUNTS', move: 'WEAVES TO DEFEND', tag: 'PHASE 1' },
+    { slug: 'azure', name: 'AZURE R', verb: 'SLIPSTREAMS', move: 'DRAFTS TO ATTACK', tag: 'PHASE 2' },
+    { slug: 'volt', name: 'VOLT S', verb: 'DIVES', move: 'LUNGES FOR THE LINE', tag: 'PHASE 3 ★' },
+  ],
+  // Duel: when the player sits within 15 m of the car ahead, the HUD
+  // names the duel and the boost meter charges twice as fast — a real
+  // mechanic, not a label. The range matches the staged gaps (2–14 m)
+  // in every race shot.
+  duel: { rangeM: 15, chargeMult: 2 },
   ai: {
     latAccel: 24.0, // m/s^2 of lateral grip the AI plans around
     rubberBand: 0.04, // +/- speed swing by race gap

@@ -478,6 +478,8 @@ export class Track {
     this.buildLights();
     this.buildTrees(rng);
     this.buildGrandstands();
+    // Pit lane on the start straight (Apex only).
+    if (this.slug === 'apex') this.buildPitLane();
     // Harbor Loop gets its own world: water, docks, containers, cranes and
     // a cargo ship, so the second circuit reads as a port, not a reskin.
     if (this.slug === 'harbor') this.buildHarbor(rng);
@@ -827,6 +829,129 @@ export class Track {
     }
   }
 
+  // A ribbon over a lap range only (u0 → u1, wrapping past 1.0), centred
+  // on a lateral offset from the centreline — for the pit lane, which runs
+  // along the start straight only, not the whole lap. Same winding and
+  // normals as buildRibbon, so it lights the same way.
+  buildRibbonRange(halfWidth, y, map, repeatU, u0, u1, lateralOffset) {
+    const SEG = 64;
+    const positions = new Float32Array((SEG + 1) * 2 * 3);
+    const uvs = new Float32Array((SEG + 1) * 2 * 2);
+    const normals = new Float32Array((SEG + 1) * 2 * 3);
+    const indices = [];
+    const span = (((u1 - u0) % 1) + 1) % 1;
+    for (let s = 0; s <= SEG; s++) {
+      const u = (u0 + (span * s) / SEG) % 1;
+      const { i, j, t } = this.sampleAt(u);
+      const a = this.samples[i];
+      const b = this.samples[j];
+      const px = a.pos.x + (b.pos.x - a.pos.x) * t;
+      const pz = a.pos.z + (b.pos.z - a.pos.z) * t;
+      const nx = a.nor.x + (b.nor.x - a.nor.x) * t;
+      const nz = a.nor.z + (b.nor.z - a.nor.z) * t;
+      const cx = px + nx * lateralOffset;
+      const cz = pz + nz * lateralOffset;
+      const o = s * 6;
+      positions[o] = cx + nx * halfWidth;
+      positions[o + 1] = y;
+      positions[o + 2] = cz + nz * halfWidth;
+      positions[o + 3] = cx - nx * halfWidth;
+      positions[o + 4] = y;
+      positions[o + 5] = cz - nz * halfWidth;
+      normals[o + 1] = 1;
+      normals[o + 4] = 1;
+      uvs[s * 4] = (s / SEG) * repeatU;
+      uvs[s * 4 + 1] = 0;
+      uvs[s * 4 + 2] = (s / SEG) * repeatU;
+      uvs[s * 4 + 3] = 1;
+      if (s < SEG) {
+        const r = s * 2;
+        indices.push(r, r + 1, r + 2, r + 1, r + 3, r + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0 });
+    if (map) mat.map = map;
+    else mat.color.setHex(0xffffff);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+  }
+
+  // Pit lane on the start straight (Apex only): a real pit lane reads as
+  // a race venue from the low cover camera and fills the empty foreground
+  // grass between the camera and the road. Everything on the near side
+  // stays below the cover sight line (~1.7 m at lateral 11, ~0.99 m at
+  // lateral 9.8 to the cars' wheels), so nothing can hide the cars or
+  // the start banners.
+  buildPitLane() {
+    const scene = this.group;
+    // Asphalt strip, lateral centre +13.5, 6 m wide, u 0.985 → 0.04.
+    this.buildRibbonRange(3.0, 0.01, asphaltTexture(), 24, 0.985, 0.04, 13.5);
+    // Low pit wall between the road and the lane: 0.8 m tall, segmented
+    // like the barriers, following the straight.
+    const wallGeo = new THREE.BoxGeometry(4.0, 0.8, 0.4);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 0.9 });
+    const span = 0.055;
+    const count = Math.floor((span * this.length) / 4.2);
+    const wall = new THREE.InstancedMesh(wallGeo, wallMat, count);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3(1, 1, 1);
+    for (let k = 0; k < count; k++) {
+      const u = (0.985 + (span * k) / count) % 1;
+      const s = this.samples[Math.floor(u * this.N) % this.N];
+      const theta = Math.atan2(-s.tan.z, s.tan.x);
+      q.setFromAxisAngle(up, theta);
+      pos.set(s.pos.x + s.nor.x * 9.8, 0.4, s.pos.z + s.nor.z * 9.8);
+      m.compose(pos, q, scl);
+      wall.setMatrixAt(k, m);
+    }
+    wall.instanceMatrix.needsUpdate = true;
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    scene.add(wall);
+    // Tyre stacks on the lane edge.
+    const tyreMat = new THREE.MeshStandardMaterial({ color: 0x1c1e20, roughness: 1 });
+    const tyreGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.75, 12);
+    for (const tu of [0.998, 0.02, 0.03]) {
+      const s = this.samples[Math.floor(tu * this.N) % this.N];
+      const tyre = new THREE.Mesh(tyreGeo, tyreMat);
+      tyre.position.set(s.pos.x + s.nor.x * 11.2, 0.38, s.pos.z + s.nor.z * 11.2);
+      tyre.castShadow = true;
+      scene.add(tyre);
+    }
+    // PIT LANE board under the pack (u 0.0126, the cover capture point):
+    // 0.75 m tall, top at ~1.0 m — under the sight line to the cars'
+    // wheels (~1.14 m at lateral 11). Double-sided like the start boards.
+    const board = new THREE.Group();
+    for (const px of [-2.6, 2.6]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.9, 8), wallMat);
+      post.position.set(px, 0.45, 0);
+      post.castShadow = true;
+      board.add(post);
+    }
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 0.75),
+      new THREE.MeshStandardMaterial({ map: bannerTexture('PIT LANE'), roughness: 0.7 }),
+    );
+    face.position.set(0, 0.62, 0);
+    board.add(face);
+    const faceBack = face.clone();
+    faceBack.rotation.y = Math.PI;
+    board.add(faceBack);
+    const bs = this.samples[Math.floor(0.0126 * this.N) % this.N];
+    board.position.set(bs.pos.x + bs.nor.x * 11, 0, bs.pos.z + bs.nor.z * 11);
+    board.rotation.y = Math.atan2(-bs.tan.z, bs.tan.x);
+    scene.add(board);
+  }
+
   buildBarriers() {
     const N = this.N;
     const geo = new THREE.BoxGeometry(4.1, 0.95, 0.45);
@@ -1030,6 +1155,10 @@ export class Track {
       const z = s.pos.z + s.nor.z * side * off;
       // Harbor dock strip stays clear for containers and cranes.
       if (this.slug === 'harbor' && z < -255) continue;
+      // The Apex pit lane (u 0.985–0.04, lateral +10.5–16.5) stays clear
+      // of trees: a trunk growing through the asphalt would read as a
+      // bug. The check draws no rng, so the seeded stream never moves.
+      if (this.slug === 'apex' && side === 1 && off <= 16.5 && (i / this.N >= 0.985 || i / this.N <= 0.04)) continue;
       let clear = true;
       for (let j = 0; j < this.N; j += 6) {
         const dx = this.samples[j].pos.x - x;

@@ -317,17 +317,21 @@ function showResults(results) {
     })
     .join('');
   // Rival ladder: the three named rivals, ordered by skill, with the trait
-  // each one races by — the bosses of the cup.
+  // each one races by — the bosses of the cup. Each row also carries its
+  // boss phase (Storm 1, Azure 2, Volt 3 ★), so the ladder reads as three
+  // phases of one boss system, matching the HUD boss line.
   const ladder = CONFIG.cars
     .filter((c) => c.slug !== selectedSlug)
     .sort((a, b) => b.skill - a.skill)
     .map((c) => {
       const hex = `#${c.color.toString(16).padStart(6, '0')}`;
       const trait = CONFIG.traits[c.slug] || c.tagline.toUpperCase();
+      const phase = CONFIG.bossPhases.find((b) => b.slug === c.slug);
+      const phaseTag = phase ? ` · ${phase.tag}` : '';
       return (
         `<div class="ladder-row"><span class="res-dot" style="background:${hex}"></span>` +
         `<span class="ladder-name">${c.name.toUpperCase()} #${c.number}</span>` +
-        `<span class="ladder-trait">${trait}</span>` +
+        `<span class="ladder-trait">${trait}${phaseTag}</span>` +
         `<span class="ladder-skill">${(c.skill * 100).toFixed(1)}</span></div>`
       );
     })
