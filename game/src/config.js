@@ -72,6 +72,23 @@ export const CONFIG = {
     far: { back: 24.0, up: 11.0, lookAhead: 4.0 },
     cockpit: { eye: [0, 1.1, -0.28], wheel: [0, 0.9, 0.4] },
   },
+  // The Slipstream Cup: a 2-round championship, one round per circuit.
+  // Cup points are scored from the race result (25/18/15/12 for P1-P4),
+  // so the standings on the results screen are computed from the race
+  // that was just run — never invented. Round 1 is the circuit just
+  // raced; round 2 is the other one.
+  cup: {
+    name: 'SLIPSTREAM CUP',
+    rounds: 2,
+    points: [25, 18, 15, 12],
+  },
+  // Rival traits: how each named rival races, shown on the rival ladder.
+  // Fixed per driver, so the same rival always brakes the same way.
+  traits: {
+    storm: 'LATE BRAKER',
+    azure: 'SLIPSTREAM HUNTER',
+    volt: 'DIVE BOMBER',
+  },
   // The four cars. The player picks one on the title screen; the other three
   // are the AI rivals. Each car is a different Blender model and silhouette:
   // Falcon is a low-slung sprinter, Azure a long-tail GT, Volt a short

@@ -465,6 +465,10 @@ export class Track {
 
     // Start gantry with banner.
     this.buildGantry(start);
+    // Trackside sponsor boards near the start: "SLIPSTREAM GP" on the far
+    // barrier, right behind the pack in the cover shot — the circuit's
+    // name, readable in the frame instead of only in the HUD.
+    this.buildStartBanners();
 
     // Concrete barriers with a red line, both sides.
     this.buildBarriers();
@@ -783,6 +787,46 @@ export class Track {
     this.group.add(group);
   }
 
+  // Sponsor boards along the far barrier by the start straight: three
+  // 8 m boards centred on the pack's cover-shot position (u ≈ 0.0126),
+  // alternating the game name and the circuit name. Double-sided, so they
+  // read from the cover camera and from the cars. Fixed positions, no
+  // RNG — the seeded stream never moves.
+  buildStartBanners() {
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3a4a, roughness: 0.6, metalness: 0.4 });
+    const texts = ['SLIPSTREAM GP', this.displayName, 'SLIPSTREAM GP'];
+    const us = [0.009, 0.0126, 0.0162];
+    for (let i = 0; i < us.length; i++) {
+      const s = this.samples[Math.floor(us[i] * this.N) % this.N];
+      const group = new THREE.Group();
+      // Tall posts lift the board above the cars' rooflines, so all three
+      // boards read in the cover frame instead of hiding behind the pack.
+      for (const px of [-3.6, 3.6]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.7, 8), postMat);
+        post.position.set(px, 1.35, 0);
+        post.castShadow = true;
+        group.add(post);
+      }
+      const board = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 1.3),
+        new THREE.MeshStandardMaterial({ map: bannerTexture(texts[i]), roughness: 0.7 }),
+      );
+      board.position.set(0, 2.0, 0);
+      group.add(board);
+      const boardBack = board.clone();
+      boardBack.rotation.y = Math.PI;
+      group.add(boardBack);
+      group.position.set(s.pos.x + s.nor.x * -9.0, 0, s.pos.z + s.nor.z * -9.0);
+      // Width runs ALONG the track (tangent), face toward the camera side
+      // (+nor): a board whose width runs across the road is edge-on to the
+      // cover camera at the pack and reads as a 2 px sliver. rotation.y =
+      // atan2(-tan.z, tan.x) puts the plane's width on the tangent and its
+      // normal on +nor.
+      group.rotation.y = Math.atan2(-s.tan.z, s.tan.x);
+      this.group.add(group);
+    }
+  }
+
   buildBarriers() {
     const N = this.N;
     const geo = new THREE.BoxGeometry(4.1, 0.95, 0.45);
@@ -1050,7 +1094,7 @@ export class Track {
     const standMat = new THREE.MeshStandardMaterial({ map: seatTex, roughness: 0.9 });
     const structMat = new THREE.MeshStandardMaterial({ color: 0x8f979e, roughness: 0.85 });
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x1d3a5f, roughness: 0.6, metalness: 0.3 });
-    const mkStand = (u, side, steps, length) => {
+    const mkStand = (u, side, steps, length, dist = 17) => {
       const s = this.samples[Math.floor(u * this.N) % this.N];
       const theta = Math.atan2(s.tan.x, s.tan.z);
       const group = new THREE.Group();
@@ -1072,8 +1116,8 @@ export class Track {
           group.add(post);
         }
       }
-      const baseX = s.pos.x + s.nor.x * side * 17;
-      const baseZ = s.pos.z + s.nor.z * side * 17;
+      const baseX = s.pos.x + s.nor.x * side * dist;
+      const baseZ = s.pos.z + s.nor.z * side * dist;
       group.position.set(baseX, 0, baseZ);
       // Steps rise away from the track: local +Z must point along nor * side.
       group.rotation.y = Math.atan2(-s.tan.z * side, s.tan.x * side);
@@ -1081,5 +1125,9 @@ export class Track {
     };
     mkStand(0.975, 1, 5, 44);
     mkStand(0.03, -1, 3, 30);
+    // Far-side stand right behind the pack at the cover capture (u ≈
+    // 0.0126): a crowd fills the background behind the cars instead of
+    // empty grass, so the cover reads as a race in front of a crowd.
+    mkStand(0.0126, -1, 5, 44, 19);
   }
 }

@@ -31,6 +31,7 @@
   #hud-gimmick { font-size: 12px; font-weight: 700; color: #ffd21f; margin-top: 4px; letter-spacing: 0.5px; }
   #hud-corner { font-size: 12px; font-weight: 700; color: #fff; margin-top: 3px; letter-spacing: 0.5px; }
   #hud-tip { font-size: 12px; font-weight: 700; color: #9fc3e8; margin-top: 3px; letter-spacing: 0.5px; }
+  #hud-gap { font-size: 12px; font-weight: 700; color: #fff; margin-top: 3px; letter-spacing: 0.5px; }
   /* Cover title: the game name big over the race, shown only in the cover
      screenshot (main.js toggles it in ?shot=cover). Plain text with a hard
      shadow so it reads over bright sky; no panel, so the race stays visible
@@ -41,7 +42,7 @@
     text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 4px 14px rgba(0,0,0,0.8); line-height: 1; }
   #hud-title .game-catalog { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #fff;
     text-shadow: 0 1px 0 rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.8); margin-top: 5px; white-space: nowrap; }
-  #hud-standings { position: absolute; top: 200px; left: 14px; padding: 8px 10px; min-width: 250px; }
+  #hud-standings { position: absolute; top: 208px; left: 14px; padding: 8px 10px; min-width: 250px; }
   .st-head { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #9fc3e8;
     padding-bottom: 3px; margin-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .st-row { display: flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.75; white-space: nowrap; }
@@ -97,21 +98,45 @@
   .bigbtn:hover { background: #ffe45c; }
   .controls { margin-top: 18px; font-size: 13px; color: #c7d3e0; line-height: 1.7; }
   .controls b { color: #fff; }
-  #results { display: none; align-items: flex-start; padding-top: 164px; }
-  #results .card { padding: 20px 30px; max-width: 560px; }
-  #results h1 { font-size: 38px; }
-  #res-pos { font-size: 46px; font-weight: 800; color: #ffd21f; }
+  #results { display: none; align-items: flex-start; padding-top: 88px; }
+  #results .card { padding: 16px 28px 14px; max-width: 860px; }
+  #results h1 { font-size: 34px; }
+  #res-pos { font-size: 42px; font-weight: 800; color: #ffd21f; }
   #res-time, #res-best { font-size: 18px; margin-top: 6px; }
-  #res-laps { font-size: 14px; color: #9fc3e8; margin-top: 10px; }
-  #res-sectors { font-size: 14px; color: #ffd21f; font-weight: 700; margin-top: 6px; }
+  /* Results are two columns: the race on the left, the cup on the right —
+     cup standings, medals and the rival ladder, all computed from the
+     race that was just run. */
+  .res-cols { display: flex; gap: 26px; text-align: left; margin-top: 6px; }
+  .res-col { flex: 1; min-width: 0; }
+  .res-col-head { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #9fc3e8;
+    padding-bottom: 4px; margin: 12px 0 4px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .res-col-head:first-child { margin-top: 0; }
+  .res-col-head .gold { color: #ffd21f; }
+  #res-laps { font-size: 13px; color: #9fc3e8; margin-top: 10px; }
+  #res-sectors { font-size: 13px; color: #ffd21f; font-weight: 700; margin-top: 6px; }
   #res-catalog { font-size: 12px; color: #9fc3e8; font-weight: 700; letter-spacing: 1px; margin-top: 10px; }
-  #res-table { width: 100%; border-collapse: collapse; margin: 14px 0 4px; font-size: 15px; }
-  #res-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left; }
-  #res-table td.num { text-align: center; color: #9fc3e8; width: 34px; }
+  #res-table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 14px; }
+  #res-table td { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left; }
+  #res-table td.num { text-align: center; color: #9fc3e8; width: 30px; }
   #res-table td.time { text-align: right; font-weight: 700; white-space: nowrap; }
   #res-table td.best { text-align: right; color: #c7d3e0; white-space: nowrap; }
   #res-table tr.me td { color: #ffd21f; }
   #res-table tr.me td.best { color: #ffd21f; }
+  #res-cup-table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 14px; }
+  #res-cup-table td { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left; }
+  #res-cup-table td.num { text-align: center; color: #9fc3e8; width: 30px; }
+  #res-cup-table td.pts { text-align: right; font-weight: 800; color: #ffd21f; white-space: nowrap; }
+  #res-cup-table tr.me td { color: #ffd21f; }
+  #res-cup-next { font-size: 11px; color: #9fc3e8; font-weight: 700; letter-spacing: 0.5px; margin-top: 4px; }
+  .medal { display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 700;
+    line-height: 1.9; white-space: nowrap; }
+  .medal-icon { color: #ffd21f; width: 18px; flex: none; text-align: center; }
+  .medal-name { color: #ffd21f; letter-spacing: 0.5px; }
+  .medal-desc { color: #c7d3e0; font-weight: 600; }
+  .ladder-row { display: flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.9; white-space: nowrap; }
+  .ladder-name { flex: 1; }
+  .ladder-trait { color: #9fc3e8; letter-spacing: 0.5px; }
+  .ladder-skill { color: #ffd21f; width: 34px; text-align: right; }
   .res-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; border: 1px solid rgba(255,255,255,0.5); }
   #track-cards { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
   .track-card { pointer-events: auto; cursor: pointer; background: rgba(255,255,255,0.07);
@@ -143,6 +168,7 @@
     <div id="hud-gimmick">LAP 1 · CLEAN AIR — BOOST CHARGES +25%</div>
     <div id="hud-corner"></div>
     <div id="hud-tip"></div>
+    <div id="hud-gap"></div>
   </div>
   <div id="hud-title">
     <div class="game-name">SLIPSTREAM GP</div>
@@ -192,10 +218,24 @@
     <div id="res-pos">1st place</div>
     <div id="res-time">Total time 0:00.000</div>
     <div id="res-best">Best lap --:--.---</div>
-    <table id="res-table"></table>
-    <div id="res-laps"></div>
-    <div id="res-sectors"></div>
-    <div id="res-catalog">2 CIRCUITS · 4 GT CARS · 24 NAMED CORNERS · 3 LAP GIMMICKS</div>
+    <div class="res-cols">
+      <div class="res-col">
+        <div class="res-col-head">RACE RESULT</div>
+        <table id="res-table"></table>
+        <div id="res-laps"></div>
+        <div id="res-sectors"></div>
+        <div id="res-catalog">2 CIRCUITS · 4 GT CARS · 24 NAMED CORNERS · 3 LAP GIMMICKS</div>
+      </div>
+      <div class="res-col">
+        <div class="res-col-head" id="res-cup-head">SLIPSTREAM CUP · ROUND 1 OF 2</div>
+        <table id="res-cup-table"></table>
+        <div id="res-cup-next"></div>
+        <div class="res-col-head"><span class="gold">MEDALS EARNED</span></div>
+        <div id="res-medals"></div>
+        <div class="res-col-head">RIVAL LADDER — THE BOSSES TO BEAT</div>
+        <div id="res-ladder"></div>
+      </div>
+    </div>
     <button id="btn-again" class="bigbtn">RACE AGAIN</button>
     <div class="controls">or press <b>R</b> to restart</div>
   </div>

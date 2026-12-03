@@ -67,13 +67,17 @@ export class CameraRig {
       // the grandstand that stands at lateral -17 near the start, and
       // looks at the pack centre (the mean lap position of all four
       // drivers, passed in as packU), so the spread pack stays centred.
-      // Snapped, not smoothed: the pack moves in simulation time, and
-      // smoothing would lag a full straight behind.
+      // Low (y 2.7) and tilted slightly up, so the near-side grass
+      // between the camera and the road takes a small band of the frame
+      // instead of half of it, and the far-side grandstand fills the
+      // background behind the cars. Snapped, not smoothed: the pack
+      // moves in simulation time, and smoothing would lag a full
+      // straight behind.
       const u = packU !== null ? packU : playerU;
       this.track.pointAt(u, 26, desired);
-      desired.y = 3.5;
+      desired.y = 2.7;
       this.track.pointAt(u, 0, look);
-      look.y = 1.0;
+      look.y = 1.3;
       this.smoothPos.copy(desired);
       this.smoothLook.copy(look);
       cam.position.copy(this.smoothPos);

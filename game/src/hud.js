@@ -22,6 +22,7 @@ export class Hud {
     this.gimmickEl = this.el('hud-gimmick');
     this.cornerEl = this.el('hud-corner');
     this.tipEl = this.el('hud-tip');
+    this.gapEl = this.el('hud-gap');
     this.sectorsEl = this.el('hud-sectors');
     this.standingsEl = this.el('hud-standings');
     this.timeEl = this.el('hud-time');
@@ -221,6 +222,23 @@ export class Hud {
             ? `TIP · ${rName} BRAKES LATE INTO T${next.corner.num} — RUN DEEP`
             : `TIP · ${rName} BRAKES EARLY INTO T${next.corner.num} — DIVE IN`
           : `TIP · ${rName} HUNTS YOU — DEFEND T${next.corner.num}`;
+    }
+    // Gap to the car directly ahead, in metres — the live duel the
+    // player is actually racing. When leading, the chaser behind instead.
+    // Real distance from road progress, so it can never disagree with the
+    // standings tower above it.
+    if (this.gapEl) {
+      const order2 = race.positions();
+      const myPos2 = order2.find((p) => p.driver.isPlayer).pos;
+      if (myPos2 > 1) {
+        const ahead = order2[myPos2 - 2].driver;
+        const dist = Math.max(0, (ahead.totalProgress - player.totalProgress) * player.track.length);
+        this.gapEl.textContent = `AHEAD · ${ahead.def.name.toUpperCase()} #${ahead.def.number} — ${Math.round(dist)} m`;
+      } else {
+        const behind = order2[1].driver;
+        const dist = Math.max(0, (player.totalProgress - behind.totalProgress) * player.track.length);
+        this.gapEl.textContent = `BEHIND · ${behind.def.name.toUpperCase()} #${behind.def.number} — ${Math.round(dist)} m`;
+      }
     }
     this.timeEl.textContent = formatTime(race.displayTime());
     const kmh = Math.round(Math.abs(player.speed) * 3.6);

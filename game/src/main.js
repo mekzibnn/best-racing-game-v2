@@ -46,7 +46,7 @@ const TRACK_DEFS = {
 const ATMOS = [
   { top: 0x2f6fc2, mid: 0x7fb2e5, bot: 0xd8ecf7, fog: 0x9fc3e8, sun: 0xfff2dd, sunI: 2.4, hemi: 0xbfd9ff, hemiI: 0.95, disc: 0xfff8dc, glow: 0.32 },
   { top: 0x274f8f, mid: 0xe8973f, bot: 0xf7cf8a, fog: 0xe0a878, sun: 0xffb347, sunI: 2.0, hemi: 0xffd9a0, hemiI: 0.8, disc: 0xffd27a, glow: 0.4 },
-  { top: 0x16244f, mid: 0x8a4a7a, bot: 0xf78d4c, fog: 0x7a5a8a, sun: 0xff8c42, sunI: 1.3, hemi: 0x8a7ab8, hemiI: 0.55, disc: 0xff9a4d, glow: 0.5 },
+  { top: 0x0e1238, mid: 0xa03a68, bot: 0xff7a26, fog: 0x6a4468, sun: 0xff8c42, sunI: 1.15, hemi: 0x8a7ab8, hemiI: 0.5, disc: 0xff8a1e, glow: 0.62 },
 ];
 const _ac1 = new THREE.Color();
 const _ac2 = new THREE.Color();
@@ -281,6 +281,62 @@ function showResults(results) {
     bs && bs[0] !== null
       ? `Best sectors: S1 ${formatTime(bs[0])} · S2 ${formatTime(bs[1])} · S3 ${formatTime(bs[2])}`
       : '';
+  // Slipstream Cup standings: points scored from this race (25/18/15/12),
+  // round 1 of 2 on the circuit just raced, round 2 on the other one.
+  const otherSlug = activeTrackSlug === 'apex' ? 'harbor' : 'apex';
+  document.getElementById('res-cup-head').textContent =
+    `${CONFIG.cup.name} · ROUND 1 OF ${CONFIG.cup.rounds} — ${track.displayName}`;
+  document.getElementById('res-cup-next').textContent =
+    `NEXT ROUND: ${TRACK_DEFS[otherSlug].name} · 25 PTS FOR THE WIN`;
+  let cupHtml =
+    '<tr><td></td><td style="color:#9fc3e8;font-size:11px;letter-spacing:1px">DRIVER</td>' +
+    '<td class="pts" style="color:#9fc3e8;font-size:11px;letter-spacing:1px">PTS</td></tr>';
+  for (const row of results.cupTable) {
+    const hex = `#${row.color.toString(16).padStart(6, '0')}`;
+    cupHtml +=
+      `<tr class="${row.pos === results.position ? 'me' : ''}">` +
+      `<td class="num">P${row.pos}</td>` +
+      `<td><span class="res-dot" style="background:${hex}"></span>${row.name.toUpperCase()} #${row.number}</td>` +
+      `<td class="pts">${row.points}</td></tr>`;
+  }
+  document.getElementById('res-cup-table').innerHTML = cupHtml;
+  // Medals earned from real race data only (see race.js).
+  const medalDef = {
+    win: ['★', 'RACE WIN', 'P1 — took the flag'],
+    fastest: ['⚡', 'FASTEST LAP', formatTime(results.bestLap)],
+    sweep: ['◉', 'SECTOR SWEEP', 'all 3 best sectors, one lap'],
+  };
+  document.getElementById('res-medals').innerHTML = results.medals
+    .map((m) => {
+      const [icon, name, desc] = medalDef[m.kind];
+      return (
+        `<div class="medal"><span class="medal-icon">${icon}</span>` +
+        `<span class="medal-name">${name}</span>` +
+        `<span class="medal-desc">${desc}</span></div>`
+      );
+    })
+    .join('');
+  // Rival ladder: the three named rivals, ordered by skill, with the trait
+  // each one races by — the bosses of the cup.
+  const ladder = CONFIG.cars
+    .filter((c) => c.slug !== selectedSlug)
+    .sort((a, b) => b.skill - a.skill)
+    .map((c) => {
+      const hex = `#${c.color.toString(16).padStart(6, '0')}`;
+      const trait = CONFIG.traits[c.slug] || c.tagline.toUpperCase();
+      return (
+        `<div class="ladder-row"><span class="res-dot" style="background:${hex}"></span>` +
+        `<span class="ladder-name">${c.name.toUpperCase()} #${c.number}</span>` +
+        `<span class="ladder-trait">${trait}</span>` +
+        `<span class="ladder-skill">${(c.skill * 100).toFixed(1)}</span></div>`
+      );
+    })
+    .join('');
+  document.getElementById('res-ladder').innerHTML = ladder;
+  // The results panel carries every number now (table, laps, sectors,
+  // cup, medals) — hide the race HUD behind it, so no HUD panel peeks
+  // out from behind the card and the stale "LAP 3/3 · S1" header is gone.
+  document.getElementById('hud').style.display = 'none';
   resultsEl.style.display = 'flex';
   audio.beep(880, 0.3);
   audio.beep(1174, 0.3, 0.25);

@@ -166,12 +166,45 @@ export class Race {
       this.state = 'finished';
       const order = this.positions();
       const leader = order[0].driver;
+      // Slipstream Cup standings: points scored from THIS race's result
+      // (25/18/15/12 for P1-P4), so the cup table is computed, never
+      // invented. Medals are earned from real race data only: the win,
+      // the fastest best lap of the race, and a sector sweep (all three
+      // best sectors adding up to the best lap — i.e. one perfect lap).
+      const cupPoints = CONFIG.cup.points;
+      const allBest = order.map((p) => p.driver.bestLap).filter((v) => v !== null);
+      const fastestLap = allBest.length ? Math.min(...allBest) : null;
+      const sectorSum =
+        this.bestSectors[0] !== null
+          ? this.bestSectors[0] + this.bestSectors[1] + this.bestSectors[2]
+          : null;
+      const playerPos = order.find((p) => p.driver.isPlayer).pos;
+      const medals = [];
+      if (playerPos === 1) medals.push({ kind: 'win', value: null });
+      if (this.bestLap !== null && fastestLap !== null && this.bestLap <= fastestLap + 1e-6) {
+        medals.push({ kind: 'fastest', value: this.bestLap });
+      }
+      if (
+        sectorSum !== null &&
+        this.bestLap !== null &&
+        Math.abs(sectorSum - this.bestLap) < 0.001
+      ) {
+        medals.push({ kind: 'sweep', value: sectorSum });
+      }
       this.results = {
-        position: order.find((p) => p.driver.isPlayer).pos,
+        position: playerPos,
         totalTime: this.displayTime(),
         bestLap: this.bestLap,
         laps: this.lapTimes.slice(),
         bestSectors: this.bestSectors.slice(),
+        cupTable: order.map((p) => ({
+          name: p.driver.def.name,
+          number: p.driver.def.number,
+          color: p.driver.def.color,
+          pos: p.pos,
+          points: cupPoints[p.pos - 1] ?? 0,
+        })),
+        medals,
         // Standings table: the leader shows the total time, everyone else
         // shows the gap in seconds — the same formula as the live tower
         // (leader distance / leader speed), so the two can never disagree.

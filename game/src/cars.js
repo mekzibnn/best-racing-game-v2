@@ -10,67 +10,70 @@ const loader = new GLTFLoader();
 // The rear-view mirror's face: a small painted rear view (sky, road
 // receding to a vanishing point, the teal rival behind us with its
 // headlights on) on an unlit canvas texture, so the mirror reads as a
-// reflection instead of a flat dark slab. The scene is symmetric, so it
-// reads the same from either side of the glass.
+// reflection instead of a flat dark slab. The face sits on the -Z side
+// of the mirror box (material index 5) — the side the driver looks at.
+// The scene is symmetric, so it reads the same from either side of the
+// glass.
 let mirrorFaceMat = null;
 function mirrorFaceMaterial() {
   if (mirrorFaceMat) return mirrorFaceMat;
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 64;
+  c.width = 384;
+  c.height = 96;
   const g = c.getContext('2d');
   // Sky.
-  const sky = g.createLinearGradient(0, 0, 0, 24);
+  const sky = g.createLinearGradient(0, 0, 0, 36);
   sky.addColorStop(0, '#8fb8e8');
   sky.addColorStop(1, '#dfeefc');
   g.fillStyle = sky;
-  g.fillRect(0, 0, 256, 24);
+  g.fillRect(0, 0, 384, 36);
   // Distant trees on the horizon.
   g.fillStyle = '#5d7a4a';
-  for (const [x, w, h] of [[18, 22, 7], [52, 14, 5], [196, 18, 6], [226, 20, 8]]) {
-    g.fillRect(x, 24 - h, w, h);
+  for (const [x, w, h] of [[26, 32, 10], [78, 20, 8], [292, 26, 9], [338, 30, 12]]) {
+    g.fillRect(x, 36 - h, w, h);
   }
   // Road: a trapezoid widening from the vanishing point to the bottom.
   g.fillStyle = '#6b7280';
   g.beginPath();
-  g.moveTo(118, 24);
-  g.lineTo(138, 24);
-  g.lineTo(236, 64);
-  g.lineTo(20, 64);
+  g.moveTo(177, 36);
+  g.lineTo(207, 36);
+  g.lineTo(354, 96);
+  g.lineTo(30, 96);
   g.closePath();
   g.fill();
   // White edge lines + dashed centre line, converging to the vanishing point.
   g.strokeStyle = '#f2f5f7';
-  g.lineWidth = 2;
+  g.lineWidth = 3;
   g.beginPath();
-  g.moveTo(120, 26);
-  g.lineTo(34, 64);
-  g.moveTo(136, 26);
-  g.lineTo(222, 64);
+  g.moveTo(180, 39);
+  g.lineTo(50, 96);
+  g.moveTo(204, 39);
+  g.lineTo(334, 96);
   g.stroke();
-  g.setLineDash([6, 6]);
+  g.setLineDash([9, 9]);
   g.beginPath();
-  g.moveTo(128, 26);
-  g.lineTo(128, 64);
+  g.moveTo(192, 39);
+  g.lineTo(192, 96);
   g.stroke();
   g.setLineDash([]);
-  // The rival behind: Storm's teal nose, headlights on, seen in the mirror.
+  // The rival behind: Storm's teal nose, headlights on, seen in the mirror
+  // — big in the glass, so it reads at full screenshot size.
   g.fillStyle = '#0e7c7b';
-  g.fillRect(96, 34, 64, 22);
+  g.fillRect(118, 50, 148, 34);
   g.fillStyle = '#10202e'; // windshield band
-  g.fillRect(102, 37, 52, 8);
+  g.fillRect(128, 54, 128, 12);
   g.fillStyle = '#ffe9a8'; // headlights
   g.beginPath();
-  g.arc(104, 52, 3, 0, Math.PI * 2);
-  g.arc(152, 52, 3, 0, Math.PI * 2);
+  g.arc(132, 78, 5, 0, Math.PI * 2);
+  g.arc(252, 78, 5, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = '#0a0d10'; // wheels
-  g.fillRect(98, 54, 10, 4);
-  g.fillRect(148, 54, 10, 4);
+  g.fillRect(122, 82, 16, 6);
+  g.fillRect(246, 82, 16, 6);
   // Thin dark rim so the glass reads as a framed mirror.
   g.strokeStyle = 'rgba(10, 16, 24, 0.9)';
-  g.lineWidth = 3;
-  g.strokeRect(1, 1, 254, 62);
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, 380, 92);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   mirrorFaceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
@@ -166,31 +169,32 @@ export class RaceCar {
     wheel.rotation.x = -0.42;
     rig.add(wheel);
     this.steerWheel = wheel;
-    // Roof console + rear-view mirror: a short header stub rises from the
-    // console to above the top of the frame (the roof, just out of view),
-    // the mirror hangs from the console on a wide light-grey stalk with a
-    // ball joint, and the mirror face is a painted rear view (road + the
-    // rival behind) so it reads as a reflection instead of a black slab.
-    // The whole assembly sits high, near the roof line, where a mirror
-    // belongs — not floating mid-sky.
-    const header = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), dark);
-    header.position.set(0, 1.6, 0.54);
+    // Roof console + rear-view mirror: a slim header strip at the roof
+    // line (the old 0.2×0.2 header read as a big black block at full
+    // size), the mirror hanging from the console on a light-grey stalk
+    // with a ball joint, and the mirror face — a painted rear view (road
+    // + the rival behind) — on the -Z side, the side the driver looks
+    // at, so it reads as a reflection instead of a black slab. The
+    // mirror is wider and taller than before, so the reflection reads
+    // at full screenshot size.
+    const header = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.04), dark);
+    header.position.set(0, 1.58, 0.54);
     rig.add(header);
-    const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.12), dark);
-    consoleBox.position.set(0, 1.55, 0.5);
+    const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.1), dark);
+    consoleBox.position.set(0, 1.545, 0.5);
     rig.add(consoleBox);
     const mountMat = new THREE.MeshStandardMaterial({ color: 0x7d8894, roughness: 0.5, metalness: 0.2 });
-    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.06, 0.025), mountMat);
+    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.02), mountMat);
     stalk.position.set(0, 1.51, 0.52);
     rig.add(stalk);
-    const joint = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), mountMat);
-    joint.position.set(0, 1.492, 0.52);
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), mountMat);
+    joint.position.set(0, 1.49, 0.52);
     rig.add(joint);
     const mirror = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 0.06, 0.015),
+      new THREE.BoxGeometry(0.3, 0.085, 0.015),
       [dark, dark, dark, dark, dark, mirrorFaceMaterial()],
     );
-    mirror.position.set(0, 1.46, 0.52);
+    mirror.position.set(0, 1.44, 0.52);
     rig.add(mirror);
     rig.visible = false;
     this.group.add(rig);
