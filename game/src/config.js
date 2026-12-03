@@ -1,0 +1,65 @@
+// Apex Street GP 2 — shared tuning and content constants.
+// The circuit is an original street circuit, "Apex Street GP", traced from
+// the real Silverstone centreline (5,891 m, 18 corners, clockwise, start on
+// the Hamilton Straight). No real F1 names are used anywhere in the game.
+export const CONFIG = {
+  circuitName: 'APEX STREET GP',
+  circuitSubtitle: 'Harbour City Street Circuit  ·  5.891 km  ·  18 corners',
+  totalLaps: 3,
+  track: {
+    halfWidth: 6.0, // road half width in metres
+    barrierOffset: 7.7, // concrete barriers sit this far from the centreline
+    sampleCount: 1440, // centreline samples around the lap
+    roadSegments: 720, // ribbon segments in the road mesh
+  },
+  player: {
+    accel: 14.0, // m/s^2
+    brake: 30.0, // m/s^2
+    reverseTop: 12.0, // m/s
+    topSpeed: 96.0, // m/s (~346 km/h)
+    offTrackTop: 26.0, // m/s on the grass
+    steerMax: 0.55, // radians of front-wheel steer at standstill
+    steerSpeed: 2.6, // how fast the steering wheel turns
+    grip: 1.0,
+    // SLIPSTREAM BOOST: hold SHIFT to spend the meter. It charges while
+    // racing, faster tucked behind a rival, and the lap gimmicks below
+    // change the charge / power every lap.
+    boostCharge: 6.0, // meter points per second while racing
+    boostSlipBonus: 12.0, // extra charge per second inside a slipstream
+    boostDrain: 30.0, // meter points per second while boosting
+    boostBonus: 8.0, // +m/s top speed while boosting
+    boostBonusFinal: 16.0, // +m/s on the final lap (gimmick: power x2)
+  },
+  // One gimmick per lap, shown in the HUD and as a banner on lap start.
+  // Lap 1 clean air, lap 2 the slipstream pays double, lap 3 boost hits
+  // twice as hard and the rivals push 3% faster.
+  lapGimmicks: [
+    { title: 'CLEAN AIR', desc: 'BOOST CHARGES +25%' },
+    { title: 'SLIPSTREAM SURGE', desc: 'BOOST CHARGES 2×' },
+    { title: 'FINAL LAP', desc: 'BOOST POWER ×2 · RIVALS PUSH' },
+  ],
+  ai: {
+    latAccel: 24.0, // m/s^2 of lateral grip the AI plans around
+    rubberBand: 0.04, // +/- speed swing by race gap
+  },
+  cameras: {
+    chase: { back: 9.5, up: 3.4, lookAhead: 7.0 },
+    far: { back: 24.0, up: 11.0, lookAhead: 4.0 },
+    cockpit: { eye: [0, 1.1, -0.28], wheel: [0, 0.9, 0.4] },
+  },
+  // The four cars. The player picks one on the title screen; the other three
+  // are the AI rivals. Each car is a different Blender model and silhouette:
+  // Falcon is a low-slung sprinter, Azure a long-tail GT, Volt a short
+  // wedge with a tall wing, Storm a wide-body coupe with a shark nose.
+  cars: [
+    { slug: 'falcon', name: 'Falcon GT', number: 7, color: 0xc8102e, file: 'assets/car-falcon.glb', skill: 0.965, aiOffset: -1.6, tagline: 'low-slung sprinter' },
+    { slug: 'azure', name: 'Azure R', number: 12, color: 0x1455d9, file: 'assets/car-azure.glb', skill: 0.945, aiOffset: 1.4, tagline: 'long-tail GT' },
+    { slug: 'volt', name: 'Volt S', number: 23, color: 0xf5c400, file: 'assets/car-volt.glb', skill: 0.93, aiOffset: 0.6, tagline: 'short wedge, tall wing' },
+    { slug: 'storm', name: 'Storm T', number: 44, color: 0x0e7c7b, file: 'assets/car-storm.glb', skill: 0.955, aiOffset: -0.4, tagline: 'wide-body shark nose' },
+  ],
+  hud: {
+    accent: '#ffd21f',
+    panel: 'rgba(8, 28, 58, 0.82)',
+    panelBorder: 'rgba(255, 210, 31, 0.55)',
+  },
+};

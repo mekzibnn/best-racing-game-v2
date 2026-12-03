@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Apex Street GP 2 — 3D Street Circuit Racing</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a1f3c;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #fff; }
+  #app, #app canvas { position: fixed; inset: 0; display: block; }
+  #speedfx { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+
+  .panel { background: rgba(8, 28, 58, 0.82); border: 1px solid rgba(255, 210, 31, 0.55);
+    border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(2px); }
+  #hud { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #hud-topleft { position: absolute; top: 14px; left: 14px; }
+  #hud-track { font-size: 11px; letter-spacing: 2px; color: #9fc3e8; font-weight: 700; }
+  #hud-lap { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+  #hud-pos { font-size: 34px; font-weight: 800; color: #ffd21f; line-height: 1.1; }
+  #hud-gimmick { font-size: 12px; font-weight: 700; color: #ffd21f; margin-top: 4px; letter-spacing: 0.5px; }
+  #hud-standings { position: absolute; top: 134px; left: 14px; padding: 8px 10px; min-width: 250px; }
+  .st-row { display: flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.75; white-space: nowrap; }
+  .st-row.me { color: #ffd21f; }
+  .st-pos { color: #9fc3e8; width: 22px; flex: none; }
+  .st-row.me .st-pos { color: #ffd21f; }
+  .st-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.5); flex: none; }
+  .st-name { flex: 1; }
+  .st-gap { color: #c7d3e0; font-weight: 600; }
+  .st-row.me .st-gap { color: #ffd21f; }
+  #hud-bottomleft { position: absolute; left: 14px; bottom: 14px; min-width: 260px; }
+  #hud-boost-label { font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+  #hud-boost-state { color: #ffd21f; float: right; }
+  #hud-boost-bar { height: 12px; background: rgba(255,255,255,0.14); border-radius: 6px; margin: 6px 0 4px; overflow: hidden; }
+  #hud-boost-fill { height: 100%; width: 30%; background: #ffd21f; border-radius: 6px; transition: width 0.1s linear; }
+  #hud-boost-fill.boosting { background: #ff7a1a; }
+  #hud-boost-num { font-size: 20px; font-weight: 800; }
+  #hud-boost-hint { font-size: 11px; color: #9fc3e8; margin-left: 8px; font-weight: 400; }
+  #hud-topright { position: absolute; top: 14px; right: 14px; text-align: right; font-size: 15px; line-height: 1.5; }
+  #hud-time { font-size: 22px; font-weight: 700; }
+  #hud-bottomright { position: absolute; right: 14px; bottom: 14px; text-align: right; }
+  #hud-map { display: block; border-radius: 10px; border: 1px solid rgba(255, 210, 31, 0.55);
+    background: rgba(8, 28, 58, 0.82); margin-bottom: 8px; }
+  #hud-speed { font-size: 52px; font-weight: 800; line-height: 0.9; color: #fff; }
+  #hud-speed small { font-size: 16px; font-weight: 600; color: #ffd21f; }
+  #hud-cam { font-size: 12px; letter-spacing: 2px; color: #9fc3e8; margin-top: 4px; }
+  #hud-msg { position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+    font-size: 26px; font-weight: 800; letter-spacing: 2px; color: #ffd21f;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.7); opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+  #hud-countdown { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 110px; font-weight: 800; color: #ffd21f; text-shadow: 0 4px 18px rgba(0,0,0,0.8);
+    opacity: 0; }
+
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;
+    justify-content: center; background: rgba(4, 12, 26, 0.55); }
+  .card { background: rgba(8, 28, 58, 0.92); border: 1px solid rgba(255, 210, 31, 0.6);
+    border-radius: 16px; padding: 28px 34px; text-align: center; max-width: 640px; width: 92%; }
+  .card h1 { font-size: 44px; font-weight: 800; letter-spacing: 2px; color: #ffd21f; }
+  .card h2 { font-size: 15px; font-weight: 600; color: #9fc3e8; margin: 6px 0 18px; letter-spacing: 1px; }
+  #car-cards { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .car-card { pointer-events: auto; cursor: pointer; background: rgba(255,255,255,0.07);
+    border: 2px solid transparent; border-radius: 10px; padding: 10px 12px; color: #fff;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 118px; }
+  .car-card:hover { border-color: rgba(255,255,255,0.5); }
+  .car-card.selected { border-color: #ffd21f; background: rgba(255, 210, 31, 0.14); }
+  .car-chip { width: 44px; height: 22px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.4); }
+  .car-name { font-size: 14px; font-weight: 700; }
+  .car-num { font-size: 12px; color: #9fc3e8; }
+  .bigbtn { pointer-events: auto; cursor: pointer; background: #ffd21f; color: #0a1f3c; border: none;
+    border-radius: 10px; font-size: 20px; font-weight: 800; letter-spacing: 1px;
+    padding: 12px 34px; margin-top: 4px; }
+  .bigbtn:hover { background: #ffe45c; }
+  .controls { margin-top: 18px; font-size: 13px; color: #c7d3e0; line-height: 1.7; }
+  .controls b { color: #fff; }
+  #results { display: none; }
+  #res-pos { font-size: 46px; font-weight: 800; color: #ffd21f; }
+  #res-time, #res-best { font-size: 18px; margin-top: 6px; }
+  #res-laps { font-size: 14px; color: #9fc3e8; margin-top: 10px; }
+  #res-table { width: 100%; border-collapse: collapse; margin: 14px 0 4px; font-size: 15px; }
+  #res-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left; }
+  #res-table td.num { text-align: center; color: #9fc3e8; width: 34px; }
+  #res-table td.time { text-align: right; font-weight: 700; white-space: nowrap; }
+  #res-table td.best { text-align: right; color: #c7d3e0; white-space: nowrap; }
+  #res-table tr.me td { color: #ffd21f; }
+  #res-table tr.me td.best { color: #ffd21f; }
+  .res-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; border: 1px solid rgba(255,255,255,0.5); }
+  #track-cards { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .track-card { pointer-events: auto; cursor: pointer; background: rgba(255,255,255,0.07);
+    border: 2px solid transparent; border-radius: 10px; padding: 10px 14px; color: #fff;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 200px; }
+  .track-card:hover { border-color: rgba(255,255,255,0.5); }
+  .track-card.selected { border-color: #ffd21f; background: rgba(255, 210, 31, 0.14); }
+  .track-name { font-size: 16px; font-weight: 800; letter-spacing: 1px; }
+  .track-sub { font-size: 12px; color: #9fc3e8; }
+  #paused { display: none; }
+  #paused .card { max-width: 420px; }
+  #loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center;
+    justify-content: center; background: #0a1f3c; font-size: 20px; font-weight: 700;
+    letter-spacing: 1px; color: #ffd21f; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="speedfx"></canvas>
+
+<div id="hud">
+  <div id="hud-topleft" class="panel">
+    <div id="hud-track">APEX STREET GP</div>
+    <div id="hud-lap">LAP 1/3</div>
+    <div id="hud-pos">4th</div>
+    <div id="hud-gimmick">LAP 1 · CLEAN AIR — BOOST CHARGES +25%</div>
+  </div>
+  <div id="hud-standings" class="panel"></div>
+  <div id="hud-bottomleft" class="panel">
+    <div id="hud-boost-label">SLIPSTREAM BOOST <span id="hud-boost-state">CHARGING</span></div>
+    <div id="hud-boost-bar"><div id="hud-boost-fill"></div></div>
+    <span id="hud-boost-num">30%</span><span id="hud-boost-hint">hold SHIFT to boost · tuck behind a rival to charge faster</span>
+  </div>
+  <div id="hud-topright" class="panel">
+    <div id="hud-time">0:00.000</div>
+    <div id="hud-last">LAST --:--.---</div>
+    <div id="hud-best">BEST --:--.---</div>
+  </div>
+  <div id="hud-msg"></div>
+  <div id="hud-countdown"></div>
+  <div id="hud-bottomright">
+    <canvas id="hud-map" width="240" height="180"></canvas>
+    <div class="panel">
+      <div id="hud-speed">0 <small>km/h</small></div>
+      <div id="hud-cam">CAM CHASE</div>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="overlay" style="display:none">
+  <div class="card">
+    <h1>APEX STREET GP 2</h1>
+    <h2>2 STREET CIRCUITS &middot; SLIPSTREAM BOOST &middot; 4 GT CARS &middot; 3 LAPS &middot; LAP GIMMICKS</h2>
+    <div id="track-cards"></div>
+    <div id="car-cards"></div>
+    <button id="btn-start" class="bigbtn">START RACE</button>
+    <div class="controls">
+      <b>W / &uarr;</b> accelerate &nbsp; <b>S / &darr;</b> brake &nbsp; <b>A D</b> steer &nbsp; <b>Space</b> handbrake<br>
+      <b>Shift</b> slipstream boost &nbsp; <b>C</b> camera &nbsp; <b>R</b> restart &nbsp; <b>P</b> pause &nbsp; <b>M</b> mute<br>
+      pick your car and circuit with the mouse — tuck behind a rival to charge boost, spend it on the straights
+    </div>
+  </div>
+</div>
+
+<div id="results" class="overlay">
+  <div class="card">
+    <h1>RACE COMPLETE</h1>
+    <div id="res-pos">1st place</div>
+    <div id="res-time">Total time 0:00.000</div>
+    <div id="res-best">Best lap --:--.---</div>
+    <table id="res-table"></table>
+    <div id="res-laps"></div>
+    <button id="btn-again" class="bigbtn">RACE AGAIN</button>
+    <div class="controls">or press <b>R</b> to restart</div>
+  </div>
+</div>
+
+<div id="paused" class="overlay">
+  <div class="card"><h1>PAUSED</h1><h2>press P to resume</h2></div>
+</div>
+
+<div id="loading">Loading Apex Street GP 2&hellip;</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
